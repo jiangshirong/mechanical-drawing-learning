@@ -569,7 +569,7 @@
     {
       "id": "alignment",
       "title": "投影规律与二求三",
-      "text": "正面、水平投影的左右位置相同，连线垂直 X。正面、侧面投影的高度相同，连线水平。a 到 X、a″ 到 Z 的距离，都等于 A 距 V 的距离。已知 a、a′，求 a″。从 a 水平引线至 45°线。45°线上的点到两轴等距，可把前后距离转到侧面。过交点作竖线。过 a′ 作水平线。交点就是 a″。两个投影给出左右、前后和高度，可确定第三个投影。",
+      "text": "正面、水平投影的左右位置相同，连线垂直 X。正面、侧面投影的高度相同，连线水平。a 到 X、a″ 到 Z 的距离，都等于 A 距 V 的距离。已知 a、a′，求 a″。从原点 O 沿横轴向右量一段。从这里向下量同样长，定出第二点。过 O 和第二点画直线，向右下延长。这就是 45° 转向线。从 a 水平引线至 45°线。交点到横轴和竖轴等距，前后距离就转到了侧面。过交点作竖线。过 a′ 作水平线。交点就是 a″。两个投影给出左右、前后和高度，可确定第三个投影。",
       "beats": [
         {
           "id": "alignment:vertical",
@@ -681,6 +681,104 @@
           "callout_kind": "problem"
         },
         {
+          "id": "alignment:miter-right",
+          "text": "从原点 O 沿横轴向右量一段。",
+          "anchor": [
+            "O",
+            "miter_corner"
+          ],
+          "focus": [
+            "O",
+            "miter_corner"
+          ],
+          "action": {
+            "type": "line",
+            "a": "O",
+            "b": "miter_corner",
+            "dashed": true,
+            "last_beat": "alignment:miter-draw",
+            "measurement": true
+          },
+          "indicators": [
+            "highlight"
+          ],
+          "scene": "third_side",
+          "show_sheet": true,
+          "known": [
+            "front",
+            "top"
+          ],
+          "show_space": false,
+          "source_questions": [
+            "t01-q01"
+          ]
+        },
+        {
+          "id": "alignment:miter-down",
+          "text": "从这里向下量同样长，定出第二点。",
+          "anchor": [
+            "miter_corner",
+            "miter_second"
+          ],
+          "focus": [
+            "miter_corner",
+            "miter_second"
+          ],
+          "action": {
+            "type": "line",
+            "a": "miter_corner",
+            "b": "miter_second",
+            "dashed": true,
+            "last_beat": "alignment:miter-draw",
+            "measurement": true,
+            "end_dot": true
+          },
+          "indicators": [
+            "highlight"
+          ],
+          "scene": "third_side",
+          "show_sheet": true,
+          "known": [
+            "front",
+            "top"
+          ],
+          "show_space": false,
+          "source_questions": [
+            "t01-q01"
+          ]
+        },
+        {
+          "id": "alignment:miter-draw",
+          "text": "过 O 和第二点画直线，向右下延长。这就是 45° 转向线。",
+          "anchor": [
+            "O",
+            "miter_second"
+          ],
+          "focus": [
+            "O",
+            "miter_second"
+          ],
+          "action": {
+            "type": "line",
+            "a": "O",
+            "b": "miter_end",
+            "dashed": false
+          },
+          "indicators": [
+            "highlight"
+          ],
+          "scene": "third_side",
+          "show_sheet": true,
+          "known": [
+            "front",
+            "top"
+          ],
+          "show_space": false,
+          "source_questions": [
+            "t01-q01"
+          ]
+        },
+        {
           "id": "alignment:transfer",
           "text": "从 a 水平引线至 45°线。",
           "anchor": [
@@ -712,7 +810,7 @@
         },
         {
           "id": "alignment:45-distance",
-          "text": "45°线上的点到两轴等距，可把前后距离转到侧面。",
+          "text": "交点到横轴和竖轴等距，前后距离就转到了侧面。",
           "action": {
             "type": "focus"
           },

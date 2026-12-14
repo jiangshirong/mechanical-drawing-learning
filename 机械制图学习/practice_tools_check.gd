@@ -167,7 +167,7 @@ func run(root,flag: String) -> void:
 	var selected_group: Array = b.selection.duplicate(true)
 	await button(r.practice_shell.find_child("Teaching",true,false))
 	check("name_input_disabled_in_demo",not b.name_field.editable and r.points_demo.active)
-	await button(r.points_demo.leave)
+	r.points_demo.exit()
 	check("selection_preserved_after_demo",b.selection==selected_group and b.document==original and b.name_field.editable)
 	await button(b.tools.line)
 	await click_mm([2,2])

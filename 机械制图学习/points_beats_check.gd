@@ -36,7 +36,7 @@ func snap(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var image: Image = r.get_viewport().get_texture().get_image()
 	image.save_png("res://qa/points-beats-"+name+".png")
-	if name in ["typing","question-hover","minimum-solution","minimum-concept"]:
+	if name in ["typing","minimum-solution","minimum-concept"]:
 		var factor: Vector2 = Vector2(image.get_size())/r.size
 		for i in range(d.progress.nodes.size()-1):
 			var left: Vector2 = d.progress.nodes[i].get_global_rect().get_center()
@@ -102,6 +102,12 @@ func walk(kind: String) -> void:
 		var beat_id: String = d.beats[i].id
 		var text: String = d.copy.text
 		if kind=="concept":
+			if beat_id=="alignment:given":
+				check("diagonal_not_preprinted",not d.sheet.canvas.show_preset_diagonal and visible_guides().is_empty())
+			if beat_id=="alignment:miter-draw":
+				var legs:=visible_guides()
+				check("equal_offsets_precede_diagonal",legs.size()==2 and legs[0].a==d.refs.O and legs[0].b==legs[1].a and legs[1].b==d.refs.miter_second and is_equal_approx(float(legs[0].b[0]),-float(legs[1].b[1])))
+				await snap("concept-miter-equal")
 			check("knowledge_copy_no_exam_or_equation_"+str(i),not "第8套" in text and not "第1套" in text and not "=" in text and not "＝" in text and not "＋" in text and not "x_B" in text,text)
 			var targets: Array = d.beats[i].get("label_focus",[])
 			for item in d.concept.label_bases:
@@ -132,7 +138,7 @@ func walk(kind: String) -> void:
 			continue
 		if i%2 == 0: await h.key(KEY_D)
 		else: await button(d.next)
-		check(kind+"_playing_"+str(i),d.phase == "playing" and not d.previous.disabled and not d.next.disabled and not d.leave.disabled)
+		check(kind+"_playing_"+str(i),d.phase == "playing" and not d.previous.disabled and not d.next.disabled and not d.find_child("Nav_lessons",true,false).disabled)
 		if kind=="solution" and d.beats[i].action.has("measure_from"):
 			check("measure_precedes_extended_guide_"+beat_id,is_equal_approx(d.state[8],before[8]))
 			await snap("relative-measure-"+beat_id.replace(":","-"))
@@ -143,6 +149,10 @@ func walk(kind: String) -> void:
 		if kind=="concept" and beat_id in ["alignment:transfer","alignment:turn","relative:back","relative8:front"]:
 			check("real_geometry_changes_"+beat_id,d.state!=before)
 			await snap("moving-"+beat_id.replace(":","-"))
+		if beat_id=="alignment:miter-draw":
+			await h.wait_frames(5)
+			check("diagonal_draws_from_origin",d.phase=="playing" and float(d.state[8])>float(before[8]) and float(d.state[8])<float(d.after_states[i][8]))
+			await snap("moving-alignment-miter-draw")
 		var complete_key: Key = KEY_A if i%2==0 else KEY_D
 		# Some actions run naturally; the others finish immediately with either direction key.
 		if i%3!=0 and d.phase=="playing":
@@ -192,6 +202,8 @@ func walk(kind: String) -> void:
 			if beat_id in ["alignment:transfer","alignment:turn"]:
 				check("transfer_draws_real_line_"+beat_id,d.sheet.canvas.primitives.filter(func(p):return p.kind=="line" and p.step==i and float(p.order)<d.sheet.canvas.progress).size()==1)
 				check("side_answer_still_hidden_"+beat_id,not visible_points().any(func(p):return p.name=="a″"))
+			if beat_id=="alignment:transfer":
+				check("transfer_uses_only_the_constructed_diagonal",visible_guides().map(func(p):return p.id)==["alignment:miter-draw","alignment:transfer"])
 			if beat_id=="alignment:point": check("third_side_true_intersection",guide_cross("alignment:turn","alignment:level","A_left"))
 			if beat_id=="relative:back": check("relative_finishes_original_B",d.concept.position(d.state,"B")==r.data.parameters.points_mm.B)
 			if beat_id=="relative8:front":
@@ -216,34 +228,6 @@ func walk(kind: String) -> void:
 			key_event(text_key,true)
 			check(kind+"_text_finish_hold_does_not_play_"+str(i),d.phase in ["ready","complete"])
 			key_event(text_key,false)
-
-func move_pointer(position: Vector2) -> void:
-	var event := InputEventMouseMotion.new()
-	event.position = position
-	r.get_viewport().push_input(event,true)
-	await h.wait_frames(4)
-
-func inspect_question() -> void:
-	var beat: int = d.current_beat
-	var state: Array = d.state.duplicate()
-	var control = d.question
-	check("question_initially_collapsed",control.visible and not control.panel.visible and not control.pinned)
-	await move_pointer(control.button.get_global_rect().get_center())
-	check("question_hover_shows_full_statement",control.panel.visible and not control.pinned and control.label.text==r.points_config.statement)
-	await move_pointer(control.panel.get_global_rect().get_center())
-	check("question_hover_card_stays",control.panel.visible)
-	await snap("question-hover")
-	await move_pointer(d.leave.get_global_rect().get_center())
-	check("question_leave_collapses",not control.panel.visible)
-	await button(control.button)
-	await move_pointer(d.leave.get_global_rect().get_center())
-	check("question_click_pins",control.pinned and control.panel.visible)
-	await button(control.button)
-	check("question_second_click_collapses",not control.pinned and not control.panel.visible)
-	await button(control.button)
-	await h.click(d.sheet.view.get_global_rect().position+Vector2(16,16))
-	check("question_outside_click_collapses",not control.pinned and not control.panel.visible)
-	check("question_does_not_step_or_draw",d.current_beat==beat and d.state==state)
 
 func inspect_chapters(mode: String) -> void:
 	Engine.time_scale = 1.0
@@ -293,7 +277,7 @@ func run(root,flag: String) -> void:
 		await wait_idle()
 		check("stable_beat_reopened",d.beats[d.current_beat].id=="unfold:W" and d.phase=="ready")
 		check("reopen_before_action",is_equal_approx(d.planes[1].rotation.x,PI/2) and is_zero_approx(d.planes[2].rotation.y))
-		await button(d.leave)
+		await button(d.find_child("Nav_lessons",true,false))
 		finish("points-beats-reopen.json")
 		return
 	var camera: Dictionary = r.observer.get_state().duplicate(true)
@@ -307,14 +291,14 @@ func run(root,flag: String) -> void:
 	check("teaching_starts_first_condition",d.beats[d.current_beat].id=="a-front:z" and d.copy.text=="A 距 H 面 12 mm。")
 	check("no_full_question_or_read_chapter",d.steps.all(func(g):return g.id!="read") and d.beats.all(func(b):return b.text!=r.points_config.statement and not "可能" in b.text))
 	check("type_initial",d.phase=="typing" and d.copy.visible_characters<d.copy.text.length())
-	check("type_controls_available",not d.next.disabled and not d.previous.disabled and not d.leave.disabled)
+	check("type_controls_available",not d.next.disabled and not d.previous.disabled and not d.find_child("Nav_lessons",true,false).disabled)
 	var started := Time.get_ticks_msec()
 	await h.wait_frames(12)
 	check("real_type_speed",d.copy.visible_characters>0 and d.copy.visible_characters<d.copy.text.length(),{"elapsed":Time.get_ticks_msec()-started,"characters":d.copy.visible_characters})
 	await snap("typing")
 	await wait_idle()
 	check("first_condition_before_action",d.sheet.canvas.progress==0 and d.previous.disabled)
-	await inspect_question()
+	check("no_question_popup",d.find_children("PointsQuestion","",true,false).is_empty())
 	await inspect_chapters("solution")
 	await button(d.progress.nodes[0])
 	await wait_idle()
@@ -332,7 +316,7 @@ func run(root,flag: String) -> void:
 	check("held_d_does_not_advance",d.current_beat==beat and d.phase=="settled")
 	key_event(KEY_D,false)
 	# Re-enter through the real control to start a complete mixed-input walkthrough.
-	await button(d.leave)
+	await button(d.find_child("Nav_lessons",true,false))
 	await button(r.chapter_lessons.buttons[0])
 	await walk("solution")
 	var expected := {"a′":[-10.0,12.0],"a":[-10.0,-15.0],"a″":[15.0,12.0],"b′":[-15.0,20.0],"b":[-15.0,-5.0],"b″":[5.0,20.0]}
@@ -345,13 +329,13 @@ func run(root,flag: String) -> void:
 	await h.key(KEY_A)
 	await wait_idle()
 	check("A_returns_previous_reading",d.current_beat==d.beats.size()-2 and d.phase=="ready" and d.state==d.before_states[d.current_beat])
-	await button(d.leave)
+	await button(d.find_child("Nav_lessons",true,false))
 	check("draft_unchanged",r.practice.snapshot()==draft)
 	check("observation_unchanged",r.observer.get_state()==camera and r.observer.picked_world==selected)
 	r.points_step_id = ""
 	await button(r.chapter_lessons.find_child("Nav_concept",true,false))
 	await walk("concept")
-	check("knowledge_six_unique_chapters",d.progress.nodes.size()==6 and d.beats.size()==39 and not d.question.visible)
+	check("knowledge_six_unique_chapters",d.progress.nodes.size()==6 and d.beats.size()==42)
 	check("purpose_before_projection_and_relative",d.steps[0].beats[0].id=="planes:purpose" and d.steps[-1].beats[0].id=="relative:purpose")
 	var feet_group:Dictionary=d.steps.filter(func(g):return g.id=="feet")[0]
 	check("projection_names_after_visible_feet",feet_group.beats[-1].id=="planes:names")
@@ -361,20 +345,20 @@ func run(root,flag: String) -> void:
 	check("no_extraneous_knowledge_groups",d.steps.all(func(g):return not g.id in ["special","coordinates","coincident"]))
 	check("question_scope_two_point_questions",r.points_config.knowledge_scope.direct_questions.map(func(q):return q.id)==["t01-q01","t08-q01"])
 	await inspect_chapters("concept")
-	await button(d.leave)
+	await button(d.find_child("Nav_lessons",true,false))
 	check("exit_restores_label_size",d.concept.label_bases.all(func(item):return item.label.font_size==item.font_size and item.label.modulate==item.color))
 	for legacy in ["planes","distances","feet","unfold","alignment","unknown-id"]:
 		r.points_step_id = legacy
 		await button(r.chapter_lessons.find_child("Nav_concept",true,false))
 		await wait_idle()
 		check("legacy_"+legacy,d.beats[d.current_beat].id==("planes:purpose" if legacy=="unknown-id" else legacy+":"+str(r.points_config.concept.filter(func(g):return g.id==legacy)[0].beats[0].id.split(":")[1])))
-		await button(d.leave)
+		await button(d.find_child("Nav_lessons",true,false))
 	for old_id in ["relative8","relative8:given","relative8:left","relative8:up","relative8:front"]:
 		r.points_step_id = old_id
 		await button(r.chapter_lessons.find_child("Nav_concept",true,false))
 		await wait_idle()
 		check("merged_progress_"+old_id,d.beats[d.current_beat].id==("relative8:front" if old_id=="relative8:front" else "relative:left") and d.current_step==5 and d.state==d.before_states[d.current_beat])
-		await button(d.leave)
+		await button(d.find_child("Nav_lessons",true,false))
 	# Actual minimum-window renders and anchors for both presentations.
 	DisplayServer.window_set_size(Vector2i(1060,720))
 	Engine.time_scale = 1.0
@@ -383,18 +367,14 @@ func run(root,flag: String) -> void:
 	await advance_to("a-side:turn")
 	inspect_layout("minimum_solution")
 	await snap("minimum-solution")
-	await button(d.question.button)
-	check("minimum_question_contained",d.get_global_rect().encloses(d.question.panel.get_global_rect()))
-	await snap("minimum-question")
 	await button(d.progress.nodes[0])
-	check("chapter_jump_closes_question",not d.question.panel.visible)
 	await button(d.previous)
 	check("mouse_completes_first_text",d.phase=="ready" and d.current_beat==0)
 	await button(d.next)
 	await button(d.previous)
 	check("mouse_completes_first_action",d.phase=="settled" and d.current_beat==0 and d.state==d.after_states[0])
 	await snap("first-action")
-	await button(d.leave)
+	await button(d.find_child("Nav_lessons",true,false))
 	await button(r.chapter_lessons.buttons[0])
 	await advance_to("a-side:transfer")
 	await h.key(KEY_A)
@@ -403,7 +383,7 @@ func run(root,flag: String) -> void:
 	await snap("minimum-before-erase")
 	await h.key(KEY_D)
 	await h.wait_frames(6)
-	await button(d.leave)
+	await button(d.find_child("Nav_lessons",true,false))
 	await h.wait_frames(20)
 	check("exit_during_erasure_keeps_draft",not d.active and r.practice.snapshot()==draft)
 	r.points_step_id = "unfold:H"
@@ -412,7 +392,7 @@ func run(root,flag: String) -> void:
 	inspect_layout("minimum_concept")
 	await snap("minimum-concept")
 	await button(d.next)
-	await button(d.leave)
+	await button(d.find_child("Nav_lessons",true,false))
 	await h.wait_frames(20)
 	check("mid_animation_exit",not d.active and r.chapter_lessons.visible and r.practice.snapshot()==draft)
 	Engine.time_scale = 4.0
@@ -421,7 +401,7 @@ func run(root,flag: String) -> void:
 	await advance_to("planes:X")
 	inspect_layout("minimum_axis_label")
 	await snap("minimum-axis-label")
-	for target in ["alignment:transfer","relative:back","relative8:front"]:
+	for target in ["alignment:miter-draw","alignment:transfer","relative:back","relative8:front"]:
 		var target_index: int = d.beats.find(d.beats.filter(func(b):return b.id==target)[0])
 		await button(d.progress.nodes[d.beats[target_index].group])
 		await advance_to(target)
@@ -433,13 +413,12 @@ func run(root,flag: String) -> void:
 			await wait_idle()
 		inspect_layout("minimum_"+target)
 		await snap("minimum-"+target.replace(":","-"))
-	await button(d.leave)
+	await button(d.find_child("Nav_lessons",true,false))
 	Engine.time_scale = 1.0
 	r.points_step_id = "unfold:W"
 	await button(r.chapter_lessons.find_child("Nav_concept",true,false))
-	await button(d.leave)
+	await button(d.find_child("Nav_lessons",true,false))
 	check("mid_type_exit",not d.active and not d.busy)
-	check("question_cleared_on_exit",not d.question.panel.visible and not d.question.pinned)
 	var overlay_source := FileAccess.get_file_as_string("res://points_callout.gd")
 	check("no_moving_brace_dot",not "draw_circle" in overlay_source.split("func brace(")[1])
 	check("no_moving_arrow_dot",not "draw_circle" in overlay_source.split("func arrow(")[1].split("func brace(")[0])

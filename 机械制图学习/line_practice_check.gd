@@ -12,7 +12,18 @@ func frames(n:=3) -> void:
 func click_at(p:Vector2) -> void:
 	for pressed in [true,false]:
 		var e:=InputEventMouseButton.new();e.button_index=MOUSE_BUTTON_LEFT;e.pressed=pressed;e.position=p;r.get_viewport().push_input(e,true);await frames(1)
-func click(node:Control) -> void:await click_at(node.get_global_rect().get_center())
+func reveal(node:Control) -> void:
+	var parent := node.get_parent()
+	while parent:
+		if parent is ScrollContainer:
+			parent.ensure_control_visible(node)
+			await frames(2)
+			break
+		parent=parent.get_parent()
+
+func click(node:Control) -> void:
+	await reveal(node)
+	await click_at(node.get_global_rect().get_center())
 func key(code:int,ctrl:=false,echo:=false) -> void:
 	for pressed in [true,false]:
 		var e:=InputEventKey.new();e.keycode=code;e.physical_keycode=code;e.pressed=pressed;e.ctrl_pressed=ctrl;e.echo=echo;r.get_viewport().push_input(e,true);await frames(1)

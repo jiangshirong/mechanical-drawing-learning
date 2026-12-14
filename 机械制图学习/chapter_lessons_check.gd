@@ -22,7 +22,7 @@ func run(root) -> void:
 	check("point_no_practice_tab",r.points_tabs.find_child("Mode_practice",true,false)==null)
 	await h.click(r.points_tabs.get_node("Mode_lessons"));await frames()
 	var menu=r.chapter_lessons
-	check("point_list",menu.visible and menu.buttons.size()==1 and not r.practice_shell.visible and not r.free_shell.visible)
+	check("point_list",menu.visible and menu.buttons.size()==2 and not r.practice_shell.visible and not r.free_shell.visible)
 	check("point_bounds",r.get_global_rect().encloses(menu.buttons[0].get_global_rect()))
 	await picture("points-list-"+suffix)
 	await h.click(menu.buttons[0]);await frames()
@@ -67,7 +67,7 @@ func run(root) -> void:
 		check("observe_only_"+id,not r.points_tabs.visible and not r.line_tabs.visible and not r.guide_button.visible and not menu.visible and r.free_shell.visible)
 	r.open_map_example("line");await frames()
 	await h.click(r.line_tabs.get_node("LineMode_lessons"));await frames()
-	check("line_list_kept",r.line_workspace.visible and r.line_workspace.lesson_buttons.size()==7 and not menu.visible)
+	check("line_list_kept",r.line_workspace.visible and r.line_workspace.lesson_buttons.size()==8 and not menu.visible)
 	await h.click(r.line_workspace.lesson_buttons[0]);await frames();check("line_teaching_kept",r.line_solution.active)
 	r.line_solution.exit();await frames();check("line_returns_list",r.line_workspace.visible)
 	await h.click(r.line_workspace.lesson_list.get_child(0).get_child(0));await frames();check("line_map",r.map_active)

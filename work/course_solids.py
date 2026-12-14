@@ -100,6 +100,37 @@ def cut_scenes():
         result.append(s)
     return result
 
+def link_intersection_front(scene):
+    """Lift the drawn front outlines and generators onto the two specimen solids."""
+    shell = scene['id'] == 'intersection_shell'
+    entities = scene['entities']
+    for line in entities['body_front']['paths']['front']:
+        coordinates = []
+        for a,b in zip(line['points'], line['points'][1:]):
+            if not shell or line['style'] == 'dashed':
+                depth = -34 if not shell and line['style'] == 'solid' else 0
+                segment = [[x, depth, -v] for x,v in (a,b)]
+            elif a[0] == b[0] and abs(a[0]) == 34:
+                # Near half of the arched end rim, from the foot to the crown.
+                angles = np.linspace(np.arcsin(-a[1]/36), np.arcsin(-b[1]/36), 49)
+                segment = [[a[0], -36*cos(t), 36*sin(t)] for t in angles]
+            elif a[1] == b[1] == -50:
+                angles = np.linspace(np.arccos(a[0]/23), np.arccos(b[0]/23), 97)
+                segment = [[23*cos(t), -23*sin(t), 50] for t in angles]
+            else:
+                depth = -36 if a[1] == b[1] == 0 else 0
+                segment = [[x,depth,-v] for x,v in (a,b)]
+            coordinates.extend(segment if not coordinates else segment[1:])
+        if len(coordinates) == len(line['points']):
+            line['world_points'] = coordinates
+        else:
+            line['pick_world_points'] = coordinates
+            line['pick_points'] = [project(p,'front') for p in coordinates]
+    for line,curve in zip(entities['intersection']['paths']['front'], entities['intersection']['world']):
+        # Both halves coincide in front view. Use the near half for the visible trace.
+        line['world_points'] = [[x,-abs(y),z] for x,y,z in curve['points'][:len(line['points'])]]
+
+
 def intersection_scenes():
     result=[]
     for name,source in [('inner','t06-q04'),('shell','t05-q04')]:
@@ -140,6 +171,7 @@ def intersection_scenes():
         for item in s.data['entities']['guides']['paths'].values():
             for line in item:line['style']='dashed'
         s.data['parameters']={'horizontal_radius':R,'vertical_radius':r,'pairs':pairs,'vertical_axis':'z','horizontal_axis':'x'}
+        link_intersection_front(s.data)
         s.data['constraints']=[{'kind':'two_cylinders','entity':'intersection','pairs':pairs}];result.append(s)
     return result
 

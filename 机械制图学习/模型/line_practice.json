@@ -123,7 +123,7 @@
           "beats": [
             {
               "id": "horizontal:problem",
-              "text": "已知A的位置，作水平线AB的三面投影。",
+              "text": "A 距 H、V、W 面分别为 15、5、10 mm。作水平线 AB 的三面投影：实长 30 mm，与 V 面夹角 30°，B 在 A 左前方。",
               "action": {
                 "type": "prepare"
               },
@@ -650,7 +650,7 @@
           "beats": [
             {
               "id": "third-height:problem",
-              "text": "已知两面投影，补直线AB的侧面投影。",
+              "text": "已知正面、水平投影，补侧面投影；线上点 C 距 H 面 25 mm，画出 C 的三面投影。",
               "action": {
                 "type": "prepare"
               },
@@ -976,7 +976,7 @@
           "beats": [
             {
               "id": "ratio:problem",
-              "text": "已知两面投影，按AC∶CB＝2∶3确定C。",
+              "text": "线上点 C 满足 AC∶CB＝2∶3，画出 C 的三面投影。",
               "action": {
                 "type": "prepare"
               },
@@ -1234,7 +1234,7 @@
           "beats": [
             {
               "id": "through-parallel:problem",
-              "text": "过已知A作EF的平行线。",
+              "text": "过 A 作 EF 的平行线，画出它的正面、水平投影。",
               "action": {
                 "type": "prepare"
               },
@@ -1421,7 +1421,7 @@
           "beats": [
             {
               "id": "through-intersect:problem",
-              "text": "过已知A作EF的相交线，交点B距V面10 mm。",
+              "text": "过 A 作 EF 的相交线，交点 B 距 V 面 10 mm。画出所求线的正面、水平投影。",
               "action": {
                 "type": "prepare"
               },
@@ -1688,7 +1688,7 @@
           "beats": [
             {
               "id": "parallelogram:problem",
-              "text": "已知AC为正平线，补齐水平投影。",
+              "text": "AC 为正平线，补全平行四边形的水平投影。",
               "action": {
                 "type": "prepare"
               },
@@ -2085,7 +2085,7 @@
           "beats": [
             {
               "id": "transversal:problem",
-              "text": "作MN平行AB，并与CD、EF相交。",
+              "text": "作 MN 平行 AB，且与 CD、EF 相交。画出它的正面、水平投影。",
               "action": {
                 "type": "prepare"
               },

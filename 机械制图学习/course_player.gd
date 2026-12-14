@@ -26,22 +26,31 @@ var held:Dictionary={}
 
 func open(value:Dictionary,resume_id:="")->void:
 	close(false);lesson=value;beats.clear();before.clear();after.clear();routes.clear()
-	var stable:Dictionary=value.initial.duplicate(true)
 	for g in range(value.groups.size()):
 		for raw in value.groups[g].beats:
-			var b:Dictionary=raw.duplicate(true);b["group"]=g
-			# A new example starts from its own known objects, never the previous answer.
-			stable=M.patch(stable,b.get("setup",{}))
-			beats.append(b);before.append(stable.duplicate(true))
-			var route:Array=[];var intermediate:Dictionary=stable
-			for frame in b.get("action",{}).get("keyframes",[]):
-				intermediate=M.patch(intermediate,frame);route.append({"at":float(frame.at),"state":intermediate})
-			routes.append(route);stable=M.patch(intermediate,b.get("action",{}));after.append(stable.duplicate(true))
+			var beat:Dictionary=raw.duplicate()
+			beat["group"]=g
+			beats.append(beat)
 	active=true;current=0
 	var target:String=lesson.get("resume_aliases",{}).get(resume_id,resume_id)
 	for i in range(beats.size()):
 		if beats[i].id==target:current=i;break
 	prepare()
+
+# Cache the visited prefix, including the states needed to jump or resume.
+func compile_through(index:int)->void:
+	while after.size()<=index:
+		var beat:Dictionary=beats[after.size()]
+		var previous:Dictionary=lesson.initial if after.is_empty() else after.back()
+		var stable:Dictionary=M.patch(previous,beat.get("setup",{}))
+		before.append(stable)
+		var route:Array=[]
+		var action:Dictionary=beat.get("action",{})
+		for frame in action.get("keyframes",[]):
+			stable=M.patch(stable,frame)
+			route.append({"at":float(frame.at),"state":stable})
+		routes.append(route)
+		after.append(M.patch(stable,action))
 func cancel_animation()->void:
 	epoch+=1
 	if animation and animation.is_valid():animation.kill()
@@ -49,6 +58,7 @@ func cancel_animation()->void:
 func set_phase(value:String)->void:phase=value;phase_changed.emit(value)
 func apply(value:Dictionary)->void:state=value;state_changed.emit(state)
 func prepare()->void:
+	compile_through(current)
 	cancel_animation();apply(before[current].duplicate(true));clock=0;count=0;schedule.clear()
 	var elapsed:=0.0
 	for ch in str(beats[current].text):
@@ -59,6 +69,7 @@ func prepare()->void:
 func prepares_with_text()->bool:
 	return beats[current].get("kind","normal")=="problem" or beats[current].get("prepare_with_text",false)
 func has_action()->bool:
+	compile_through(current)
 	if before[current]!=after[current]:return true
 	for frame in routes[current]:
 		if frame.state!=before[current]:return true

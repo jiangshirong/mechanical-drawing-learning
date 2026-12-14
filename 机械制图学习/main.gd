@@ -5,20 +5,24 @@ const Guide = preload("res://section_guide.gd")
 const KnowledgeMap = preload("res://knowledge_map.gd")
 const PanZoom = preload("res://pan_zoom.gd")
 const UI = preload("res://ui_style.gd")
+const ShowcaseHeader = preload("res://showcase_header.gd")
 const Practice = preload("res://practice_board.gd")
 const PointsPresentation = preload("res://points_presentation.gd")
 const LinePresentation = preload("res://line_presentation.gd")
 
 var catalog: Array = []
+var chapters: Dictionary = {}
 var data: Dictionary = {}
 var index := 0
 var step := 0
 var selected := ""
 var states: Dictionary = {}
+var last_chapter := ""
 var colors := true
 var projections := true
 var save_path := "user://observation-v1.json"
 var observer
+var observation_views:Dictionary={}
 var paper
 var feature_text: Label
 var section_toggle: CheckBox
@@ -93,6 +97,7 @@ func _ready() -> void:
 	DisplayServer.window_set_title("机械制图学习 · 投影与补视图")
 	get_viewport().gui_embed_subwindows = true
 	theme = UI.make_theme()
+	chapters = JSON.parse_string(FileAccess.get_file_as_string("res://模型/course_registry.json")).chapters
 	catalog = JSON.parse_string(FileAccess.get_file_as_string("res://assets/catalog.json"))
 	points_config = JSON.parse_string(FileAccess.get_file_as_string("res://模型/points_learning.json"))
 	if "--qa-chapter-lessons" in OS.get_cmdline_user_args():save_path="user://qa-chapter-lessons-observation.json"
@@ -108,9 +113,44 @@ func _ready() -> void:
 	if "--qa-course" in OS.get_cmdline_user_args():save_path="user://qa-course-observation.json"
 	if "--qa-extra" in OS.get_cmdline_user_args():save_path="user://qa-course-visual.json"
 	if "--qa-beginner" in OS.get_cmdline_user_args():save_path="user://qa-course-beginner.json"
+	if "--navigation" in OS.get_cmdline_user_args() and "--qa-beginner" in OS.get_cmdline_user_args():
+		save_path="user://qa-navigation-%s.json" % ("minimum" if "--minimum" in OS.get_cmdline_user_args() else "normal")
+	if "--workbook" in OS.get_cmdline_user_args() and "--qa-beginner" in OS.get_cmdline_user_args():
+		save_path="user://qa-workbook-%s.json" % ("minimum" if "--minimum" in OS.get_cmdline_user_args() else "normal")
+	if "--gearbox-8-9" in OS.get_cmdline_user_args() and "--qa-beginner" in OS.get_cmdline_user_args():
+		save_path="user://qa-gearbox-8-9-%s.json" % ("minimum" if "--minimum" in OS.get_cmdline_user_args() else "normal")
+	if "--third-4-2" in OS.get_cmdline_user_args() and "--qa-beginner" in OS.get_cmdline_user_args():
+		save_path="user://qa-third-4-2-%s.json" % ("minimum" if "--minimum" in OS.get_cmdline_user_args() else "normal")
+	if "--axonometric-layout" in OS.get_cmdline_user_args() and "--qa-beginner" in OS.get_cmdline_user_args():
+		save_path="user://qa-axonometric-layout-%s.json" % ("minimum" if "--minimum" in OS.get_cmdline_user_args() else "normal")
+	if "--combination-miter" in OS.get_cmdline_user_args() and "--qa-beginner" in OS.get_cmdline_user_args():
+		save_path="user://qa-combination-miter-minimum.json" if "--minimum" in OS.get_cmdline_user_args() else "user://qa-combination-miter-normal.json"
+	if "--lesson-switch" in OS.get_cmdline_user_args():
+		save_path="user://qa-lesson-switch-minimum.json" if "--minimum" in OS.get_cmdline_user_args() else "user://qa-lesson-switch-normal.json"
+	if "--intersection-walkthrough" in OS.get_cmdline_user_args():
+		save_path="user://qa-intersection-walkthrough-minimum.json" if "--minimum" in OS.get_cmdline_user_args() else "user://qa-intersection-walkthrough-normal.json"
+	if "--intersection-extra" in OS.get_cmdline_user_args():
+		save_path="user://qa-intersection-extra-minimum.json" if "--minimum" in OS.get_cmdline_user_args() else "user://qa-intersection-extra-normal.json"
+	if "--cut-entry" in OS.get_cmdline_user_args():
+		save_path="user://qa-cut-entry-minimum.json" if "--minimum" in OS.get_cmdline_user_args() else "user://qa-cut-entry-normal.json"
+	if "--basic-extra" in OS.get_cmdline_user_args():
+		save_path="user://qa-basic-extra-minimum.json" if "--minimum" in OS.get_cmdline_user_args() else "user://qa-basic-extra-normal.json"
+	if "--cut-extra" in OS.get_cmdline_user_args():
+		save_path="user://qa-cut-extra-minimum.json" if "--minimum" in OS.get_cmdline_user_args() else "user://qa-cut-extra-normal.json"
+	if "--cone-cut-extra" in OS.get_cmdline_user_args():
+		save_path="user://qa-cone-cut-extra-minimum.json" if "--minimum" in OS.get_cmdline_user_args() else "user://qa-cone-cut-extra-normal.json"
+	if "--sphere-cut-extra" in OS.get_cmdline_user_args():
+		save_path="user://qa-sphere-cut-extra-minimum.json" if "--minimum" in OS.get_cmdline_user_args() else "user://qa-sphere-cut-extra-normal.json"
+	if "--combination-extra" in OS.get_cmdline_user_args():
+		save_path="user://qa-combination-extra-minimum.json" if "--minimum" in OS.get_cmdline_user_args() else "user://qa-combination-extra-normal.json"
+	if "--plane-extra" in OS.get_cmdline_user_args():
+		save_path="user://qa-plane-extra-minimum.json" if "--minimum" in OS.get_cmdline_user_args() else "user://qa-plane-extra-normal.json"
+	if "--line-extra" in OS.get_cmdline_user_args():
+		save_path="user://qa-line-extra-minimum.json" if "--minimum" in OS.get_cmdline_user_args() else "user://qa-line-extra-normal.json"
 	if "--qa-surface-lighting" in OS.get_cmdline_user_args():save_path="user://qa-surface-lighting.json"
 	load_states()
 	build_ui()
+	build_window_controls()
 	guide = Guide.new(self)
 	save_timer = Timer.new()
 	save_timer.one_shot = true
@@ -252,6 +292,8 @@ func _process(_delta: float) -> void:
 	if guide and guide.active: guide.sync_label_size()
 	if observer:
 		var idle: bool = Time.get_ticks_msec() >= observer.active_until_msec
+		if idle and course_workspace:
+			idle = not course_workspace.needs_continuous_frames()
 		if OS.low_processor_usage_mode != idle: OS.low_processor_usage_mode = idle
 
 func btn(text: String, callback: Callable) -> Button:
@@ -259,6 +301,9 @@ func btn(text: String, callback: Callable) -> Button:
 	b.text = text
 	b.pressed.connect(callback)
 	return b
+
+func build_window_controls() -> void:
+	add_child(preload("res://window_controls.gd").new())
 
 func build_ui() -> void:
 	var margin := MarginContainer.new()
@@ -268,12 +313,11 @@ func build_ui() -> void:
 	add_child(margin)
 	var root := VBoxContainer.new()
 	margin.add_child(root)
-	var header := HBoxContainer.new()
+	var header := ShowcaseHeader.new()
 	root.add_child(header)
 	var map_button := btn("知识图谱", show_knowledge_map)
 	map_button.name = "MapEntry"
 	UI.navigation_icon(map_button,"map")
-	header.add_child(map_button)
 	points_tabs = make_points_tabs("observe")
 	header.add_child(points_tabs)
 	line_tabs = HBoxContainer.new()
@@ -295,26 +339,27 @@ func build_ui() -> void:
 	UI.navigation_icon(line_practice,"lessons")
 	line_practice.name="LineMode_lessons";line_practice.focus_mode=Control.FOCUS_NONE
 	line_tabs.add_child(line_practice)
-	line_tabs.move_child(line_practice,1)
 	plane_tabs=HBoxContainer.new();header.add_child(plane_tabs)
-	for pair in [["观察","observe",func():plane_tabs.get_child(0).set_pressed_no_signal(true)],["题目","lessons",func():plane_questions.enter()],["讲解","concept",func():course_host.enter("plane")]]:
+	for pair in [["观察","observe",func():plane_tabs.get_child(0).set_pressed_no_signal(true)],["讲解","concept",func():course_host.enter("plane")],["题目","lessons",func():plane_questions.enter()]]:
 		var button:Button=btn(pair[0],pair[2]);button.name="PlaneMode_"+pair[1];button.focus_mode=Control.FOCUS_NONE;UI.navigation_icon(button,pair[1]);plane_tabs.add_child(button)
 		if pair[1]=="observe":button.toggle_mode=true;UI.mark_current(button);button.set_pressed_no_signal(true)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(spacer)
+	for tabs in [points_tabs,line_tabs,plane_tabs]:
+		tabs.add_theme_constant_override("separation",8)
 	guide_button = btn("题目", func(): chapter_lessons.enter())
 	UI.navigation_icon(guide_button,"lessons")
 	guide_button.name = "GuideEntry"
 	header.add_child(guide_button)
+	header.finish(map_button)
+	var sources := HBoxContainer.new()
+	header.add_tools(sources)
 	var source_button := btn("原题", func(): show_source("question"))
 	source_button.name = "SourceButton"
 	register_developer_button(source_button)
-	header.add_child(source_button)
+	sources.add_child(source_button)
 	var answer_button := btn("参考依据", func(): show_source("answer"))
 	answer_button.name = "AnswerButton"
 	register_developer_button(answer_button)
-	header.add_child(answer_button)
+	sources.add_child(answer_button)
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(body)
@@ -326,16 +371,24 @@ func build_ui() -> void:
 	observer.name = "Observer"
 	observer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	observer.custom_minimum_size = Vector2(370, 240)
-	left.add_child(observer)
+	left.add_theme_constant_override("separation",0)
+	var model_frame:=MarginContainer.new()
+	model_frame.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	left.add_child(model_frame)
+	model_frame.add_child(observer)
 	observer.feature_selected.connect(select_feature)
 	observer.observation_changed.connect(schedule_save)
-	var cameras := HBoxContainer.new()
-	left.add_child(cameras)
-	for pair in [["主视", "front"], ["俯视", "top"], ["左视", "left"], ["复位", "reset"]]:
+	var overlay:=Control.new()
+	overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	model_frame.add_child(overlay)
+	var cameras:=UI.projection_controls(overlay)
+	for pair in [["正视","front","front"],["左视","left","side"],["俯视","top","top"]]:
 		var key: String = pair[1]
 		var b := btn(pair[0], func(): if not guide or not guide.active: observer.standard_view(key))
 		b.name = "Camera_"+key
+		UI.view_button(b,pair[2]);observation_views[key]=b
 		cameras.add_child(b)
+	observer.camera_changed.connect(mark_observation_view)
 	section_toggle = CheckBox.new()
 	section_toggle.name = "SectionToggle"
 	section_toggle.text = "全剖"
@@ -349,6 +402,8 @@ func build_ui() -> void:
 	paper.name = "Paper"
 	paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	paper.custom_minimum_size = Vector2(400, 260)
+	right.add_theme_constant_override("separation",0)
+	right.add_child(UI.pane_heading("三面投影","V / W / H",true))
 	right.add_child(paper)
 	paper.feature_selected.connect(select_feature)
 	paper.observation_point_moved.connect(move_observation_point)
@@ -363,6 +418,7 @@ func build_ui() -> void:
 	guide_shell.hide()
 	var lesson := VBoxContainer.new()
 	guide_shell.add_child(lesson)
+	lesson.add_child(presentation_navigation("lessons", false))
 	guide_stage = HBoxContainer.new()
 	guide_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lesson.add_child(guide_stage)
@@ -392,9 +448,6 @@ func build_ui() -> void:
 		guide_panel.add_child(line)
 	var navigation := HBoxContainer.new()
 	guide_panel.add_child(navigation)
-	var leave := btn("退出",func(): guide.exit())
-	leave.name = "GuideExit"
-	navigation.add_child(leave)
 	var navigation_space := Control.new()
 	navigation_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	navigation.add_child(navigation_space)
@@ -404,7 +457,7 @@ func build_ui() -> void:
 	guide_next = btn("下一步",func(): guide.go_to(guide.current_step+1))
 	guide_next.name = "GuideNext"
 	navigation.add_child(guide_next)
-	for control in [leave,guide_prev,guide_next]: control.focus_mode = Control.FOCUS_NONE
+	for control in [guide_prev,guide_next]: control.focus_mode = Control.FOCUS_NONE
 	build_source_window()
 	knowledge_map = KnowledgeMap.new()
 	add_child(knowledge_map)
@@ -412,9 +465,18 @@ func build_ui() -> void:
 	knowledge_map.hide()
 	build_points_workspace()
 
+func mark_observation_view() -> void:
+	var key:="reset"
+	if is_zero_approx(observer.pitch):
+		if is_zero_approx(angle_difference(observer.yaw,0)):key="front"
+		elif is_zero_approx(angle_difference(observer.yaw,-PI/2)):key="left"
+	elif is_equal_approx(observer.pitch,PI/2-.001):key="top"
+	for view in observation_views:
+		observation_views[view].set_pressed_no_signal(view==key)
+
 func make_points_tabs(current: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	for pair in [["观察","observe"],["题目","lessons"],["讲解","concept"]]:
+	for pair in [["观察","observe"],["讲解","concept"],["题目","lessons"]]:
 		var key: String = pair[1]
 		var b := btn(pair[0],func(): change_points_mode(key))
 		b.name = "Mode_"+key
@@ -427,16 +489,64 @@ func make_points_tabs(current: String) -> HBoxContainer:
 	return row
 
 func lesson_navigation(observe_action:Callable,concept_action:Callable=Callable()) -> HBoxContainer:
-	var row:=HBoxContainer.new()
-	for pair in [["知识图谱","map",show_knowledge_map],["观察","observe",observe_action],["题目","lessons",func():pass]]:
-		var button:Button=btn(pair[0],pair[2]);button.name="Nav_"+pair[1];button.focus_mode=Control.FOCUS_NONE
-		UI.navigation_icon(button,pair[1]);row.add_child(button)
-		if pair[1]=="lessons":
-			button.toggle_mode=true;UI.mark_current(button);button.set_pressed_no_signal(true)
-			button.pressed.connect(func():button.set_pressed_no_signal(true))
-	if concept_action.is_valid():
-		var button:Button=btn("讲解",concept_action);button.name="Nav_concept";button.focus_mode=Control.FOCUS_NONE;UI.navigation_icon(button,"concept");row.add_child(button)
+	var actions := {"map":show_knowledge_map,"observe":observe_action,"lessons":Callable()}
+	if concept_action.is_valid():actions["concept"]=concept_action
+	return chapter_navigation(actions,"lessons")
+
+func chapter_navigation(actions:Dictionary,current:String,prefix:="Nav_") -> HBoxContainer:
+	var row:=ShowcaseHeader.new()
+	var labels := {"map":"知识图谱","observe":"观察","lessons":"题目","concept":"讲解"}
+	var map_button: Button
+	for key in ["observe","concept","lessons","map"]:
+		if not actions.has(key):continue
+		var button:=Button.new()
+		button.name=prefix+key
+		button.text=labels[key]
+		button.focus_mode=Control.FOCUS_NONE
+		UI.navigation_icon(button,key)
+		UI.mark_current(button)
+		var action:Callable=actions[key]
+		button.pressed.connect(func():
+			if button.toggle_mode:button.set_pressed_no_signal(true))
+		if action.is_valid():button.pressed.connect(action)
+		if key=="map":map_button=button
+		else:row.add_child(button)
+	row.finish(map_button)
+	mark_navigation(row,current,prefix)
 	return row
+
+func mark_navigation(row:HBoxContainer,current:String,prefix:="Nav_")->void:
+	for button in row.get_children():
+		if button is Button and button.name.begins_with(prefix):
+			button.toggle_mode=button.name==prefix+current
+			button.set_pressed_no_signal(button.toggle_mode)
+
+func presentation_navigation(current:String,has_concept:=true)->HBoxContainer:
+	var actions := {}
+	for destination in ["map","observe","lessons","concept"]:
+		if destination!="concept" or has_concept:
+			actions[destination]=navigate_legacy_lesson.bind(destination)
+	var row:=chapter_navigation(actions,current)
+	row.name="LessonNavigation"
+	return row
+
+func navigate_legacy_lesson(destination:String)->void:
+	if destination=="concept" and (line_demo.active or plane_demo.active or (points_demo.active and points_demo.kind=="concept")):
+		return
+	if guide.active:guide.exit()
+	else:course_host.leave()
+	var list_page=chapter_lessons
+	match data.id:
+		"line":list_page=line_workspace
+		"plane":list_page=plane_questions
+	match destination:
+		"map":show_knowledge_map()
+		"observe":list_page.observe()
+		"lessons":
+			if not list_page.visible:list_page.enter()
+		"concept":
+			if data.id=="points" and chapter_lessons.visible:chapter_lessons.knowledge()
+			else:course_host.enter(data.id)
 
 func register_developer_button(button:Button) -> void:
 	developer_buttons.append(button);button.visible=developer_mode
@@ -498,12 +608,12 @@ func presentation_active() -> bool:
 func change_points_mode(mode: String) -> void:
 	if presentation_active() or map_active or data.get("id","") != points_config.chapter_id: return
 	if mode=="lessons":chapter_lessons.enter();return
-	practice.cancel_pending()
-	practice.view.cancel_drag()
-	practice.save_draft()
 	if mode == "concept":
 		course_host.enter("points")
 		return
+	practice.cancel_pending()
+	practice.view.cancel_drag()
+	practice.save_draft()
 	points_mode = mode
 	apply_points_mode()
 	if mode == "practice" and practice.initial_fit_pending:
@@ -547,7 +657,9 @@ func show_knowledge_map() -> void:
 	practice_shell.hide()
 	map_active = true
 	remember_current()
-	if not data.is_empty(): knowledge_map.mark_current(str(data.id))
+	if last_chapter.is_empty() and not data.is_empty():
+		last_chapter=course_workspace.registry.aliases.get(data.id,{}).get("chapter",data.id)
+	knowledge_map.mark_current(last_chapter)
 	hide_source()
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus: focus.release_focus()
@@ -574,6 +686,7 @@ func open_map_example(example_id: String) -> void:
 	for i in range(catalog.size()):
 		if catalog[i].id == example_id: target = i
 	if target < 0: return
+	last_chapter=example_id
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus: focus.release_focus()
 	knowledge_map.hide()
@@ -796,7 +909,7 @@ func save_states() -> void:
 		persistence_error = "观察状态保存失败，请检查本机存储。"
 		refresh()
 		return
-	file.store_string(JSON.stringify({"schema_version": 1, "last_example": data.id, "states": states}))
+	file.store_string(JSON.stringify({"schema_version": 1, "last_example": data.id, "last_chapter": last_chapter, "states": states}))
 	file.close()
 	var error := DirAccess.rename_absolute(ProjectSettings.globalize_path(temp), ProjectSettings.globalize_path(save_path))
 	if error != OK:
@@ -815,6 +928,7 @@ func load_states() -> void:
 			DirAccess.copy_absolute(ProjectSettings.globalize_path(save_path), ProjectSettings.globalize_path(save_path+".damaged"))
 		return
 	states = saved.get("states", {})
+	if chapters.has(saved.get("last_chapter","")): last_chapter=saved.last_chapter
 	for i in range(catalog.size()):
 		if catalog[i].id == saved.get("last_example", ""): index = i
 
@@ -840,6 +954,10 @@ func valid_observation_save(value)->bool:
 			if state.has(key) and not state[key] is String:return false
 		for key in ["camera","observation"]:
 			if state.has(key) and not valid_saved_view(state[key]):return false
+		if state.has("topic_steps"):
+			if not state.topic_steps is Dictionary:return false
+			for cursor in state.topic_steps.values():
+				if not cursor is String:return false
 		if state.has("observations"):
 			if not state.observations is Dictionary:return false
 			for view in state.observations.values():
@@ -866,7 +984,9 @@ func _input(event: InputEvent) -> void:
 		elif line_solution.active:line_solution.handle_key(event)
 		elif plane_demo.active:plane_demo.handle_key(event)
 		elif plane_solution.active:plane_solution.handle_key(event)
-		elif course_workspace.active:course_workspace.handle_key(event)
+		elif course_workspace.active:
+			if course_workspace.space.accepts_projection_key(event):return
+			course_workspace.handle_key(event)
 		get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:

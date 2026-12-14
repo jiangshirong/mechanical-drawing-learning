@@ -917,7 +917,7 @@
           "beats": [
             {
               "id": "in-horizontal:problem",
-              "text": "在平面ABC内作水平线，距H面10 mm。",
+              "text": "求面内一线，距 H 面 10 mm。画出它的正面、水平投影。",
               "action": {
                 "type": "prepare",
                 "duration": 1.8
@@ -1283,7 +1283,7 @@
           "beats": [
             {
               "id": "in-frontal:problem",
-              "text": "在平面ABC内作正平线，距V面15 mm。",
+              "text": "求面内一线，距 V 面 15 mm。画出它的正面、水平投影。",
               "action": {
                 "type": "prepare",
                 "duration": 1.8
@@ -1649,7 +1649,7 @@
           "beats": [
             {
               "id": "through-vertex:problem",
-              "text": "过平面ABC的顶点A作水平线。",
+              "text": "过 A 作面内水平线，画出它的正面、水平投影。",
               "action": {
                 "type": "prepare",
                 "duration": 1.8
@@ -2022,7 +2022,7 @@
           "beats": [
             {
               "id": "in-point:problem",
-              "text": "在平面ABC内，按两项面距确定点P。",
+              "text": "求面内一点，距 H 面 15 mm、距 V 面 12 mm。画出它的正面、水平投影。",
               "action": {
                 "type": "prepare",
                 "duration": 1.8
@@ -2476,7 +2476,7 @@
           "beats": [
             {
               "id": "quad-missing:problem",
-              "text": "给出平面四边形ABCD，补全水平投影。",
+              "text": "补全四边形的水平投影。",
               "action": {
                 "type": "prepare",
                 "duration": 1.8
@@ -2723,6 +2723,12 @@
         "diagonal_fraction": 0.5578938454046958,
         "bd_fraction": 0.4037643173205174
       },
+      "space_vertices": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
       "bounds": [
         -45.1,
         -37.75,
@@ -2888,7 +2894,7 @@
           "beats": [
             {
               "id": "parallel-quad:problem",
-              "text": "已知AC为正平线，补齐水平投影。",
+              "text": "AC 为正平线，补全平行四边形的水平投影。",
               "action": {
                 "type": "prepare"
               },
@@ -3104,6 +3110,12 @@
         "parallelogram": "ABCD",
         "AC_frontal": true
       },
+      "space_vertices": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
       "bounds": [
         -77.6,
         -43.4,

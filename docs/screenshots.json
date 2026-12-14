@@ -7,14 +7,14 @@
   },
   {
     "file": "screenshots/knowledge-map.png",
-    "source_capture": "course-extra-knowledge-map-normal.png",
-    "sha256": "d5ea3a9a6c9352dddca9be75d553146472bf334ba714cfc7871451bbfd283181",
+    "source_capture": "navigation-map-normal.png",
+    "sha256": "a0c7a1e278d4c2a585e02e6f0f0c51899490b137137b7b0a279a17a6fa14a591",
     "kind": "actual Godot viewport capture; no mock-up"
   },
   {
     "file": "screenshots/questions.png",
-    "source_capture": "plane-list-normal.png",
-    "sha256": "77673c81eddec32c5c27b5444788dc9eb6f45e1e843872cd9825c538d453eeb3",
+    "source_capture": "navigation-completion-list-normal.png",
+    "sha256": "4f4988a2cb833666d77fd18aff01255119037d78b345f1c0bb261bc4bdfc37be",
     "kind": "actual Godot viewport capture; no mock-up"
   },
   {
@@ -25,14 +25,14 @@
   },
   {
     "file": "screenshots/gear.png",
-    "source_capture": "beginner-gears_single_pitch0-after-normal.png",
-    "sha256": "5d218fb5eee383bf664d27193585597fd67a4f5aeca0bde9b05a1c84abcef714",
+    "source_capture": "navigation-gears-structure-normal.png",
+    "sha256": "7cbb860e998bcfdcdd9a6dd3fe4a277c24e028b1b1c152cff2492a4ff2415700",
     "kind": "actual Godot viewport capture; no mock-up"
   },
   {
     "file": "screenshots/problem-card.png",
-    "source_capture": "method-plane_complete_parallel-context-after-normal.png",
-    "sha256": "5d210a6fec769bcdc2e647670455eebfca86c4a22bdf5c884c88fa9109f68425",
+    "source_capture": "navigation-completion-bracket-normal.png",
+    "sha256": "d88e7bea49dbf1a43eb1f4017f32fa7b11d6527b23a022e37850712c969d1f02",
     "kind": "actual Godot viewport capture; no mock-up"
   }
 ]

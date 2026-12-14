@@ -13,7 +13,12 @@ def equal(a,b):return max(abs(x-y) for x,y in zip(a,b))<1e-7
 def coplane(t):
  p=t['points'];vs=t['vertices'];o=p[vs[0]];n=cross(vsub(p[vs[1]],o),vsub(p[vs[-1]],o));return all(abs(dot(n,vsub(a,o)))<1e-5 for a in p.values())
 check('eight_tasks_seven_sources',len(q['tasks'])==8 and len({t['question_id'] for t in q['tasks']})==7)
-check('four_methods',len(c['concept'])==4)
+check('point_transfer_before_line',[g['id'] for g in c['concept']]==['projection','point-transfer','in-line','in-point','complete'])
+carrier=c['scenes']['point-transfer'];p=carrier['points'];con=carrier['constraints']
+check('interior_point_coplanar',coplane(carrier))
+check('carrier_E_on_BC',equal(p['E'],[a+con['E_fraction']*(b-a) for a,b in zip(p['B'],p['C'])]))
+check('carrier_P_on_AE',equal(p['P'],[a+con['P_fraction']*(b-a) for a,b in zip(p['A'],p['E'])]))
+check('only_P_front_given','P_front' in carrier['known_points'] and 'P_top' not in carrier['known_points'])
 for t in q['tasks']:
  check(t['id']+'_coplanar',coplane(t))
  for n,p in t['points'].items():

@@ -22,3 +22,19 @@ work/course_deps/
 work/github-publication/
 .DS_Store
 Thumbs.db
+
+# Local packaging inputs and outputs
+/导出/
+/work/*-stage/
+/work/*-input/
+/work/*-fixed/
+/work/*-qa/
+/work/restart-qa-*/
+/work/github-publication-result.json
+**/release.json
+*.pem
+*.pfx
+*.key
+!机械制图学习/qa/workbook-cases.json
+!机械制图学习/qa/习题集收录清单.md
+!机械制图学习/qa/.gdignore

@@ -28,4 +28,6 @@ $versionProcess = Start-Process -FilePath $engineTarget -ArgumentList "--version
 if ($versionProcess.ExitCode -ne 0) { throw "Godot --version failed. See runtime/engine-version-error.txt." }
 $versionOutput = (Get-Content -LiteralPath $versionFile -Raw).Trim()
 Write-Host "Godot: $versionOutput"
+$importProcess = Start-Process -FilePath $engineTarget -WorkingDirectory $appRoot -ArgumentList "--headless --import" -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput (Join-Path $runtimeRoot "import.log") -RedirectStandardError (Join-Path $runtimeRoot "import-error.log")
+if ($importProcess.ExitCode -ne 0 -or (Select-String -LiteralPath (Join-Path $runtimeRoot "import-error.log") -Pattern "ERROR:")) { throw "Godot import failed. See runtime/import-error.log." }
 Write-Host "Ready. Open 机械制图学习/project.godot, or run 机械制图学习/开始学习.cmd."

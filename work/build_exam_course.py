@@ -1,4 +1,4 @@
-"""Author source for the 16-chapter course. Run from any working directory.
+"""Author the source lessons and publish the 13-chapter course. Run from any working directory.
 
 --content-only preserves expensive generated geometry; the default builds all.
 The original point/line/plane author sources remain authoritative adapters.
@@ -114,21 +114,6 @@ def author_solids():
     a=Author('basic_solids')
     for kind,name in [('prism','棱柱'),('cylinder','圆柱'),('cone','圆锥'),('sphere','球')]:
         a.group(kind,name,'basic_'+kind,'先观察'+name+'的空间形状和三个投影。')
-        if kind=='prism':
-            a.beat('edges','两个平面的交界形成棱线。',show='generators')
-            a.beat('locate','棱上的点，可以沿同一条棱求其余投影。',show='point',focus=['generators','point'])
-        elif kind=='cylinder':
-            a.beat('silhouette','圆柱侧面的轮廓线随观察方向改变，并不是两条实体棱。',show='generators')
-            a.beat('circle','端面投影是圆，先用它确定表面点的前后位置。',show='level')
-            a.beat('point','再结合高度，确定另外两面投影。',show='point')
-        elif kind=='cone':
-            a.beat('generator','圆锥顶点与底圆上的点相连，得到母线。',show='generators')
-            a.beat('level','同一高度的横截圆，半径随高度变化。',show='level')
-            a.beat('point','取点时，可借母线或横截圆求出位置。',show='point')
-        else:
-            a.beat('silhouette','各方向的外轮廓都是圆，圆内的点仍需确定深度。',show='generators')
-            a.beat('level','用已知高度截出一个圆。',show='level')
-            a.beat('point','点同时在球面和这个圆上，再求其余投影。',show='point')
     a.finish()
     a=Author('intersection_plane')
     for kind,name,source in [('prism','棱柱截切','t01-q03'),('cylinder','圆柱截切','t07-q03'),('cone','圆锥截切','t04-q03'),('sphere','球面开槽','t01-q03')]:
@@ -377,30 +362,16 @@ def author_reading():
     a.task('read-lid','综合识读釜盖','t08-q11',['lid','note','material'])
     a.task('read-outline','从剖视恢复外形','t01-q09',['overview']);a.finish()
 
-def build_registry():
-    aliases={'slope':{'chapter':'combination','group':'slope'},'base':{'chapter':'combination','group':'base'},'bracket':{'chapter':'combination','group':'bracket'},'half_section':{'chapter':'section','group':'half'},'stepped_section':{'chapter':'section','group':'stepped'},'cutting':{'chapter':'section','group':'full'},'construction':{'chapter':'line','group':'point_on_line'}}
-    chapters={}
-    for i,(id,title) in enumerate(CHAPTERS):
-        chapters[id]=dict(id=id,title=title,order=i+1,legacy=i<3,adapter=('legacy_'+id if i<3 else ('solids' if i<6 else 'projection' if i==6 else 'section' if i<9 else 'conventions' if i in [10,11,12] else 'reading')),course=f'模型/course/{id}.json' if i>=3 else None)
-        if i<3:chapters[id].update(observe=f'assets/examples/{id}/data.json',concept=f'模型/{"points" if i==0 else id}_learning.json',questions=f'模型/{"points_learning" if i==0 else "line_practice" if i==1 else "plane_questions"}.json',controller='course_host.gd')
-    write_json(APP/'模型/course_registry.json',dict(schema_version=1,chapters=chapters,aliases=aliases))
-    # Rows represent learning stages. Connector gutters do not pass through cards.
-    positions={'points':[430,50],'line':[430,180],'plane':[430,310],'basic_solids':[430,440],'intersection_plane':[120,580],'intersection_solids':[740,580],'combination':[430,740],'section':[430,880],'removed_section':[740,1010],'dimensions':[120,1010],'threads':[120,1160],'gears':[430,1160],'bearings':[740,1160],'requirements':[120,1310],'roughness':[740,1310],'part_drawing':[430,1480]}
-    prerequisites=[('points','line'),('line','plane'),('plane','basic_solids'),('basic_solids','intersection_plane'),('basic_solids','intersection_solids'),('basic_solids','combination'),('combination','section'),('section','removed_section'),('dimensions','requirements'),('section','part_drawing'),('requirements','part_drawing'),('roughness','part_drawing')]
-    graph=dict(schema_version=3,note='仅按本合订卷组织；实线为方法前置，虚线为推荐顺序；不锁定学习资格。',extent=[1040,1580],groups=[],nodes=[dict(id=id,title=title,example=id,position=positions[id]) for id,title in CHAPTERS],edges=[dict(**{'from':a,'to':b}) for a,b in prerequisites])
-    for a,b in [('intersection_plane','combination'),('intersection_solids','combination'),('threads','part_drawing'),('gears','part_drawing'),('bearings','part_drawing')]:graph['edges'].append({'from':a,'to':b,'kind':'recommended'})
-    routes={('dimensions','requirements'):[[120,1054],[275,1054],[275,1250],[120,1250],[120,1264]],('section','part_drawing'):[[430,924],[585,924],[585,1420],[430,1420],[430,1434]],('threads','part_drawing'):[[120,1204],[290,1204],[290,1400],[430,1400],[430,1434]],('bearings','part_drawing'):[[740,1204],[920,1204],[920,1420],[430,1420],[430,1434]]}
-    for edge in graph['edges']:
-        if (edge['from'],edge['to']) in routes:edge['route']=routes[edge['from'],edge['to']]
-    write_json(APP/'assets/knowledge_map.json',graph)
-
 def main():
     args=argparse.ArgumentParser();args.add_argument('--content-only',action='store_true');opts=args.parse_args()
     if not opts.content_only:
         for module in [course_solids,course_standards,course_reading,course_sections,course_sections_removed,course_thread_details,course_completion]:
             for scene in (module.new_scenes() if module==course_sections else module.all_scenes()):
                 write_json(APP/f'assets/course_scenes/{scene.data["id"]}.json',scene.save());print(scene.data['id'],flush=True)
-    for file in (APP/'assets/course_scenes').glob('*.json'):SCENES[file.stem]=json.loads(file.read_text(encoding='utf-8'))
+    for file in (APP/'assets/course_scenes').glob('*.json'):
+        scene=json.loads(file.read_text(encoding='utf-8'))
+        # Supplemental scenes have independent geometry and are authored below.
+        if scene.get('provenance',{}).get('kind')!='user_supplied_supplement':SCENES[file.stem]=scene
     # Cheap teaching overlays are regenerated even when expensive solid meshes are reused.
     for scene in course_visual_evidence.teaching_scenes():SCENES[scene.data['id']]=scene.save()
     for id,scene in list(SCENES.items()):
@@ -412,8 +383,53 @@ def main():
     from course_method_review import apply as method_review
     method_review(COURSES,SCENES)
     course_sources.build(COURSES,SCENES,INDEX)
+    from course_problem_copy import apply as concise_problems
+    concise_problems(COURSES)
+    from course_concept_copy import apply as concise_concepts
+    concise_concepts(COURSES)
+    from course_combination_miter import apply as teach_miter
+    teach_miter(COURSES['combination'],SCENES['combination_slope'])
+    write_json(APP/'assets/course_scenes/combination_slope.json',SCENES['combination_slope'])
+    from course_cut_intro import apply as add_cut_intro
+    SCENES.update(add_cut_intro(COURSES['intersection_plane']))
+    from course_intersection_teaching import apply as teach_intersections
+    SCENES.update(teach_intersections(COURSES['intersection_solids'],SCENES))
+    from build_intersection_extra import build as build_supplemental_intersections
+    SCENES.update(build_supplemental_intersections(COURSES['intersection_solids']))
+    from build_basic_extra import build as build_supplemental_solids
+    SCENES.update(build_supplemental_solids(COURSES['basic_solids']))
+    from build_cut_extra import build as build_supplemental_cut
+    SCENES.update(build_supplemental_cut(COURSES['intersection_plane']))
+    from build_cone_cut_extra import build as build_supplemental_cone_cuts
+    SCENES.update(build_supplemental_cone_cuts(COURSES['intersection_plane']))
+    from build_cone_notch_extra import build as build_supplemental_cone_notch
+    SCENES.update(build_supplemental_cone_notch(COURSES['intersection_plane']))
+    from build_sphere_cut_extra import build as build_supplemental_sphere_cut
+    SCENES.update(build_supplemental_sphere_cut(COURSES['intersection_plane']))
+    from build_combination_extra import build as build_supplemental_combination
+    SCENES.update(build_supplemental_combination(COURSES['combination']))
+    from build_missing_lines_4_4 import build as build_missing_lines
+    SCENES.update(build_missing_lines(COURSES['combination']))
+    from build_third_views_4_1 import build as build_third_views
+    SCENES.update(build_third_views(COURSES['combination']))
+    from course_axonometric_layout import build as teach_axonometric_layout
+    SCENES.update(teach_axonometric_layout(COURSES['combination']))
+    from build_third_views_4_2 import build as build_third_views_4_2
+    SCENES.update(build_third_views_4_2(COURSES['combination']))
+    from build_gearbox_8_9 import build as build_gearbox_8_9
+    SCENES.update(build_gearbox_8_9(COURSES['part_drawing']))
     for id,course in COURSES.items():write_json(APP/f'模型/course/{id}.json',course)
-    build_registry();course_coverage.build(INDEX,COURSES)
+    course_coverage.build(INDEX,COURSES)
+    from build_points_extra import build as build_supplemental_points
+    build_supplemental_points()
+    from build_line_extra import build as build_supplemental_line
+    build_supplemental_line(include_workbook=False)
+    from build_plane_extra import build as build_supplemental_plane
+    build_supplemental_plane(include_workbook=False)
+    from build_workbook import build as build_workbook
+    build_workbook()
+    from build_navigation import build as build_registry
+    build_registry()
     print(json.dumps({'new_chapters':len(COURSES),'scenes':len(SCENES),'concept_beats':sum(len(g['beats']) for c in COURSES.values() for g in c['concept']['groups']),'tasks':sum(len(c['tasks']) for c in COURSES.values())},ensure_ascii=False))
 
 if __name__=='__main__':main()

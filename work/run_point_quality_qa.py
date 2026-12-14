@@ -15,7 +15,9 @@ try:
         harness.RECORDS.append({"flag":"asset-import", "owned_processes":[process.pid], "normal_exit":code == 0, "remaining":[]})
         assert code == 0, code
     assert "SCRIPT ERROR" not in (app / "qa/point-quality-import.log").read_text(encoding="utf-8")
-    harness.launch("--qa-point-quality-check", 180, ("--before",) if stage == "before" else ())
+    extra=("--before",) if stage == "before" else ()
+    if "--selection-only" in sys.argv:extra+=("--selection-only",)
+    harness.launch("--qa-point-quality-check", 180, extra)
     count = harness.report(f"point-quality-{stage}.json", started)
     print(json.dumps({"stage":stage, "checks":count, "processes":harness.RECORDS}, ensure_ascii=False), flush=True)
 finally:

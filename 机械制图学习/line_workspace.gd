@@ -1,4 +1,5 @@
 extends MarginContainer
+const UI = preload("res://ui_style.gd")
 var r
 var config:Dictionary
 var board
@@ -28,11 +29,17 @@ func _ready() -> void:
 	column.hide()
 	lesson_list=VBoxContainer.new();add_child(lesson_list)
 	var navigation:HBoxContainer=r.lesson_navigation(observe,func():r.line_demo.enter());lesson_list.add_child(navigation)
-	var heading:=Label.new();heading.text="题目";heading.add_theme_font_size_override("font_size",preload("res://ui_style.gd").TITLE);lesson_list.add_child(heading)
+	lesson_list.add_child(UI.task_legend())
+	var list:=UI.task_list(lesson_list)
 	for i in range(config.tasks.size()):
 		var button:Button=r.btn(config.tasks[i].title,start_lesson.bind(i))
 		button.name="Lesson_"+config.tasks[i].id;button.alignment=HORIZONTAL_ALIGNMENT_LEFT;button.focus_mode=Control.FOCUS_NONE
-		button.custom_minimum_size.y=58;lesson_list.add_child(button);lesson_buttons.append(button)
+		UI.task_entry(button);list.add_child(button);lesson_buttons.append(button)
+	var extra:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://模型/line_questions.json"))
+	for task in extra.tasks:
+		var button:Button=r.btn(task.title,start_extra.bind(task.id))
+		button.name="Lesson_"+task.id;button.alignment=HORIZONTAL_ALIGNMENT_LEFT;button.focus_mode=Control.FOCUS_NONE
+		UI.task_entry(button);list.add_child(button);lesson_buttons.append(button)
 	hide()
 
 func enter() -> void:
@@ -49,6 +56,10 @@ func start_lesson(index:int) -> void:
 	if not r.states.has("line"):r.states.line={}
 	r.states.line["practice_task_id"]=config.tasks[index].id;r.schedule_save()
 	r.line_solution.enter(config.tasks[index])
+
+func start_extra(task_id:String) -> void:
+	if not is_visible_in_tree():return
+	r.course_workspace.open_supplemental_task(task_id)
 
 func choose(index:int) -> void:
 	r.hide_source();current_task=index;picker.select(index);board.activate(config.tasks[index])

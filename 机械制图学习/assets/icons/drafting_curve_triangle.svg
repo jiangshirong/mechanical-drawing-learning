@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="752" height="752" viewBox="-34 -32 94 94">
+  <!-- All apertures are cut from the same rigid sheet. The right rim of the
+       long aperture has local coordinates x = -y²/48. -->
+  <path fill="#8ecfc9" fill-opacity=".37" fill-rule="evenodd" stroke="#377879" stroke-width=".39" stroke-linejoin="round"
+        d="M-33 -31H58L-33 60Z
+           M-15.1875 -27Q15.1875 0 -15.1875 27C-30 29 -31 -26 -15.1875 -27Z
+           M9 -18C9 -24 15 -27 21 -26C31 -25 38 -22 38 -19C38 -16 30 -16 24 -14C18 -12 9 -10 9 -18Z
+           M-23 33a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0Z"/>
+  <g fill="none" stroke="#528c89" stroke-width=".19">
+    <path d="M-30 -30v2m2 -2v1m2 -1v1m2 -1v1m2 -1v1m2 -1v2m2 -2v1m2 -1v1m2 -1v1m2 -1v1m2 -1v2m2 -2v1m2 -1v1m2 -1v1m2 -1v1m2 -1v2m2 -2v1m2 -1v1m2 -1v1m2 -1v1m2 -1v2m2 -2v1m2 -1v1m2 -1v1m2 -1v1m2 -1v2m2 -2v1m2 -1v1m2 -1v1m2 -1v1m2 -1v2m2 -2v1m2 -1v1m2 -1v1m2 -1v1m2 -1v2m2 -2v1m2 -1v1m2 -1v1m2 -1v1m2 -1v2m2 -2v1m2 -1v1"/>
+    <path d="M-32 -23h2m-2 5h1m-1 5h2m-2 5h1m-1 5h2m-2 5h1m-1 5h2m-2 5h1m-1 5h2m-2 5h1m-1 5h2m-2 5h1m-1 5h2m-2 5h1m-1 5h2m-2 5h1"/>
+  </g>
+</svg>

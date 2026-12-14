@@ -127,7 +127,7 @@ func run(root) -> void:
 	await h.click(r.guide_button.get_global_rect().get_center())
 	await h.wait_frames(8)
 	check("guide_still_enters", r.guide.active and not r.knowledge_map.visible and not r.source_window.visible)
-	await h.click(r.find_child("GuideExit",true,false).get_global_rect().get_center())
+	await h.click(r.guide_shell.find_child("Nav_observe",true,false).get_global_rect().get_center())
 	await h.wait_frames(8)
 	check("guide_exit_restores_observer", not r.guide.active and r.free_shell.visible and r.observer.get_state()==camera)
 	FileAccess.open("res://qa/canvas-interaction-check.json",FileAccess.WRITE).store_string(JSON.stringify(checks,"\t"))

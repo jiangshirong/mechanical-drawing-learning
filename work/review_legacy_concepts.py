@@ -29,6 +29,22 @@ def revise(config,chapter):
         for id in ['unfold:distance','alignment:depth']:
             beats[id]['anchor']=['A_x','A_top','A_height','A_left']
             beats[id]['focus']=list(beats[id]['anchor'])
+        # Draw the transfer line before the first projection uses it.
+        before='alignment:given'
+        for tag,copy,a,b,dashed in [
+            ('miter-right','从原点 O 沿横轴向右量一段。','O','miter_corner',True),
+            ('miter-down','从这里向下量同样长，定出第二点。','miter_corner','miter_second',True),
+            ('miter-draw','过 O 和第二点画直线，向右下延长。这就是 45° 转向线。','O','miter_end',False),
+        ]:
+            id='alignment:'+tag
+            insert('alignment',id,copy,after=before)
+            action={'type':'line','a':a,'b':b,'dashed':dashed}
+            if dashed:action.update(last_beat='alignment:miter-draw',measurement=True)
+            if tag=='miter-down':action['end_dot']=True
+            anchors=[a,b] if dashed else ['O','miter_second']
+            beats[id].update(text=copy,action=action,anchor=anchors,focus=anchors)
+            before=id
+        text('alignment:45-distance','交点到横轴和竖轴等距，前后距离就转到了侧面。')
         insert('relative','relative:purpose','现在已知 A，要按左右、上下、前后的相对位置作出 B。')
         # B has not been constructed yet; do not preview its future location.
         beats['relative:purpose']['anchor']=['A_front']
@@ -59,12 +75,13 @@ def revise(config,chapter):
     elif chapter=='plane':
         text('projection:surface','已知空间平面 ABCD，分别求它的三面投影。')
         text('projection:vertices','积聚后顶点仍各自对应；这条线不表示原平面只剩一条边。')
-        text('in-line:problem','给出平面 ABC，要求在面内作一条距 H 面 10 mm 的线。')
+        text('in-line:problem','已知正面、水平投影，求面内一线，距 H 面 10 mm。画出它的正面、水平投影。')
         text('in-line:level','线上各点高度都为 10 mm，先画正面水平辅助线。')
         text('in-line:intersections','辅助线与两条边的交点，同时属于这个平面。')
-        text('in-line:joined','连接面内两点，得到所求面内直线。')
+        text('in-line:other-points','M、N 分别在边 AB、BC 上；由 m′、n′ 向下对正，在 ab、bc 上确定 m、n。')
+        text('in-line:joined','连接 m、n，得到已确定直线 MN 的水平投影。')
         text('in-line:frontal','若改为距 V 面 15 mm，就从水平投影画等距线；求交点的方法相同。')
-        text('in-point:problem','平面内的点 P 距 H 面 15 mm、距 V 面 12 mm，怎样同时满足？')
+        text('in-point:problem','求面内一点，距 H 面 15 mm、距 V 面 12 mm。画出它的正面、水平投影。')
         # Reuse the already taught face-line construction as one continuous action.
         ids=['in-point:level','in-point:intersections','in-point:other-points','in-point:joined']
         actions=[deepcopy(beats[id]['action']) for id in ids]
@@ -107,6 +124,8 @@ def revise(config,chapter):
         at=next(i for i,x in enumerate(complete['beats']) if x['id']=='complete:parallel-complete')
         complete['beats'][at:at]=additions
         end=beats['complete:parallel-complete'];end.update(text='连成边界，擦去临时辅助线。',action={'type':'sequence','actions':[{'type':'outline','paths':[['A_top','B_top'],['B_top','C_top']]},{'type':'erase','targets':['parallel_c_distance','parallel_c_align','parallel_ab','parallel_cb']}],'duration':2.2})
+    from course_problem_copy import apply as concise_problems
+    concise_problems(config)
     for g in groups:g['text']=''.join(b['text'] for b in g['beats'])
     config['beginner_review']={'date':'2026-10-25','chapter':chapter,'scope':'concept'}
     return config

@@ -1,15 +1,21 @@
 extends RefCounted
 # Entity poses, shared by both renderers. Geometry stays in author millimetres.
 static func patch(base:Dictionary,changes:Dictionary)->Dictionary:
-	var result:Dictionary=base.duplicate(true)
+	# Compiled poses are read-only. Only copy the entities changed by this frame.
+	var result:Dictionary=base.duplicate()
+	var changes_scene:bool=changes.has("scene") and changes.scene!=base.get("scene","")
+	if changes_scene:result.parts={}
+	elif not changes.get("parts",{}).is_empty():result.parts=base.parts.duplicate()
 	if changes.has("scene"):
-		if changes.scene!=base.get("scene",""):result.parts={}
 		result.scene=changes.scene
-	if changes.has("view_box"):result.view_box=changes.view_box.duplicate()
-	elif changes.has("scene") and changes.scene!=base.get("scene",""):result.erase("view_box")
+	if changes.has("view_box"):
+		if changes.view_box.is_empty():result.erase("view_box")
+		else:result.view_box=changes.view_box.duplicate()
+	elif changes_scene:result.erase("view_box")
 	for id in changes.get("parts",{}):
-		if not result.parts.has(id):result.parts[id]={"visibility":0.0,"draw":1.0,"move":[0,0,0],"angle":0.0}
-		for key in changes.parts[id]:result.parts[id][key]=changes.parts[id][key]
+		var pose:Dictionary=result.parts.get(id,{"visibility":0.0,"draw":1.0,"move":[0,0,0],"angle":0.0}).duplicate()
+		pose.merge(changes.parts[id],true)
+		result.parts[id]=pose
 	return result
 static func blend(a:Dictionary,b:Dictionary,t:float)->Dictionary:
 	if t<=0:return a.duplicate(true)

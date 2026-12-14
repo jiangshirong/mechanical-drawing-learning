@@ -151,7 +151,7 @@ func run(root,flag: String) -> void:
 		check("reopen_target",d.beats[d.current_beat].id=="division:2-3" and d.phase=="ready")
 		check("reopen_before_motion",is_equal_approx(d.state.fraction,.4))
 		check("reopen_before_C",not d.point_nodes.C.space.ball.visible and d.state.points.C.space==0)
-		await button(d.leave)
+		await button(d.find_child("Nav_observe",true,false))
 		finish("line-learning-reopen.json"); return
 	r.line_step_id=""
 	var camera: Dictionary = r.observer.get_state().duplicate(true)
@@ -237,13 +237,13 @@ func run(root,flag: String) -> void:
 			event(KEY_D,true); event(KEY_D,true,true); event(KEY_D,true)
 			check("typing_snap_no_extra_step_"+id,d.current_beat==i+1 and d.copy.visible_characters==d.copy.text.length() and d.phase in ["ready","complete","settled"])
 			event(KEY_D,false)
-	check("final_disabled",d.next.disabled and not d.leave.disabled)
+	check("final_disabled",d.next.disabled and not d.find_child("Nav_observe",true,false).disabled)
 	await key(KEY_A); await idle()
 	check("previous_stable_state",d.state==d.before_states[d.current_beat])
 	for i in range(d.steps.size()):
 		await button(d.progress.nodes[i]); await idle()
 		check("chapter_first_"+str(i),d.current_step==i and d.beats[d.current_beat].id==d.steps[i].beats[0].id and d.state==(d.after_states[d.current_beat] if d.prepares_with_question() else d.before_states[d.current_beat]))
-	await button(d.leave)
+	await button(d.find_child("Nav_observe",true,false))
 	check("exit_preserves_free",r.observer.get_state()==camera and r.observer.picked_world==picked and r.practice.snapshot()==draft and r.free_shell.visible)
 	var saved_targets := {"bad-id":"projection:purpose","division":"division:parts-context","parallel_plane:H":"parallel_plane:H-context","parallel_plane:V":"parallel_plane:V-context","normal_plane:H":"normal_plane:H-context","normal_plane:V":"normal_plane:V-context","normal_plane:H-dot":"normal_plane:H-context","normal_plane:V-dot":"normal_plane:V-context","division:3-2":"division:2-3","division:rule":"division:2-3","point_on_line:V-guide-context":"point_on_line:height-guide-context","point_on_line:V-guide":"point_on_line:height-guide","point_on_line:V-point":"point_on_line:height-point","point_on_line:V-transfer":"point_on_line:height-transfer"}
 	for id in saved_targets:
@@ -251,7 +251,7 @@ func run(root,flag: String) -> void:
 		await button(r.line_tabs.find_child("LineMode_concept",true,false)); await idle()
 		check("saved_target_"+id,d.beats[d.current_beat].id==saved_targets[id] and d.state==(d.after_states[d.current_beat] if d.prepares_with_question() else d.before_states[d.current_beat]))
 		if saved_targets[id]=="division:2-3": check("saved_ratio_before_C_"+id,is_equal_approx(d.state.fraction,.4) and not d.point_nodes.C.space.ball.visible)
-		await button(d.leave)
+		await button(d.find_child("Nav_observe",true,false))
 	# Exit during each kind of phase and prove old callbacks cannot change the next entry.
 	for target in ["typing","ready","playing","settled"]:
 		r.line_step_id="projection:connect"
@@ -260,7 +260,7 @@ func run(root,flag: String) -> void:
 		if target in ["playing","settled"]: await key(KEY_D)
 		if target=="settled": await idle()
 		check("exit_source_phase_"+target,d.phase==target,d.phase)
-		await button(d.leave); await h.wait_frames(12)
+		await button(d.find_child("Nav_observe",true,false)); await h.wait_frames(12)
 		check("exit_phase_"+target,not d.active and r.practice.snapshot()==draft and r.observer.get_state()==camera)
 	# Minimum window renders use real rendered pixels, without native fullscreen.
 	DisplayServer.window_set_size(Vector2i(1060,720)); await h.wait_frames(12)
@@ -270,7 +270,7 @@ func run(root,flag: String) -> void:
 		if d.has_action(): await key(KEY_D); await idle()
 		layout("minimum_"+id)
 		await snap("minimum-"+id.replace(":","-"))
-		await button(d.leave)
+		await button(d.find_child("Nav_observe",true,false))
 	check("formal_controls_restored",r.line_tabs.find_child("LineMode_concept",true,false).disabled==false and r.observer.interaction_enabled)
 	for i in [0,2,6]:
 		await h.choose(i)
@@ -349,7 +349,7 @@ func problem_card_checks() -> void:
 			check("copy_preserves_step",d.beats[d.current_beat].id==target and d.phase=="settled")
 		await key(KEY_D)
 		check(target+"_ordinary_next",d.phase=="typing" and not d.overlay.problem_title.visible and d.overlay.callout_kind=="normal")
-		await button(d.leave)
+		await button(d.find_child("Nav_observe",true,false))
 		check(target+"_clears_style",not d.active and not d.overlay.problem_title.visible and d.overlay.callout_kind=="normal")
 		check(target+"_observation_preserved",r.observer.get_state()==camera and r.practice.snapshot()==draft)
 	# Three constructive actions reveal only the newly requested projection.
@@ -391,7 +391,7 @@ func problem_card_checks() -> void:
 		check("exit_phase_"+phase,d.phase==phase)
 		if phase=="playing":
 			check("text_finished_before_animation",d.problem_preparing and d.copy.visible_characters==d.copy.text.length())
-		await button(d.leave); await h.wait_frames(20)
+		await button(d.find_child("Nav_observe",true,false)); await h.wait_frames(20)
 		check("exit_cancels_"+phase,not d.active and not d.problem_preparing and not d.overlay.problem_title.visible and d.scene.get_child_count()==count and not d.busy)
 		d.config.presentation.characters_per_second=16
 	r.line_step_id=tasks[1]; d.enter()
@@ -442,16 +442,13 @@ func copy_checks() -> void:
 	check("copy_does_not_advance",d.phase=="ready")
 	await key(KEY_D)
 	check("selected_text_D_plays",d.phase=="playing")
-	await button(d.leave)
+	await button(d.find_child("Nav_observe",true,false))
 	await h.choose(0)
 	for mode in ["concept","solution"]:
 		r.points_demo.enter(mode)
 		await h.wait_frames(3)
 		await key(KEY_D)
 		await select_copy(r.points_demo.copy,"points_"+mode)
-		if mode=="solution":
-			await button(r.points_demo.question.button)
-			await select_copy(r.points_demo.question.label,"question_copy")
 		r.points_demo.exit()
 		await h.wait_frames(3)
 	await h.choose(6)
@@ -570,7 +567,7 @@ func context_layout_checks() -> void:
 		if d.has_action(): await key(KEY_D); await idle()
 		layout("result"+target)
 		await snap("teaching-result-"+target.replace(":","-")+suffix)
-		await button(d.leave)
+		await button(d.find_child("Nav_observe",true,false))
 
 func label_offsets() -> Dictionary:
 	var offsets: Dictionary = {}
@@ -773,7 +770,7 @@ func morph_checks() -> void:
 	d.enter(); await h.wait_frames(4); await key(KEY_D); await key(KEY_D)
 	await h.wait_frames(12)
 	check("morph_exit_during_animation",d.phase=="playing" and d.state.has("positions"))
-	await button(d.leave); await h.wait_frames(120)
+	await button(d.find_child("Nav_observe",true,false)); await h.wait_frames(120)
 	check("morph_exit_cancels_late_callback",not d.active and d.phase=="idle" and r.observer.get_state()==camera and r.practice.snapshot()==draft)
 	d.enter(); await h.wait_frames(4); await key(KEY_D)
 	check("morph_resume_pre_action",d.beats[d.current_beat].id=="parallel_plane:V-context" and d.state==d.before_states[d.current_beat] and not d.state.has("positions"))

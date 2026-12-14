@@ -23,11 +23,11 @@ func run(root) -> void:
 	check("no_practice_entry",r.line_tabs.find_child("LineMode_practice",true,false)==null)
 	await h.click(r.line_tabs.get_node("LineMode_lessons"));await frames()
 	check("list_entry",w.visible and w.lesson_list.visible and not w.practice_content.visible and not r.free_shell.visible)
-	check("seven_tasks",w.lesson_buttons.size()==7)
+	check("eight_tasks",w.lesson_buttons.size()==8)
 	check("draft_not_loaded",w.board.task.is_empty())
 	for button in w.lesson_buttons:check("list_bounds_"+button.name,r.get_global_rect().encloses(button.get_global_rect()))
 	await picture("list-"+suffix)
-	for i in range(w.lesson_buttons.size()):
+	for i in range(w.config.tasks.size()):
 		await h.click(w.lesson_buttons[i]);await frames()
 		check("chosen_"+str(i),d.active and d.task.id==w.config.tasks[i].id and d.current_beat==0 and not w.visible)
 		check("no_student_board_"+str(i),not w.board.is_visible_in_tree() and d.sheet.readonly)

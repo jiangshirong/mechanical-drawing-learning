@@ -272,12 +272,190 @@
       "text": "已知空间平面 ABCD，分别求它的三面投影。向 V 面作垂线，依次得到正面投影点。按 A—B—C—D 的顺序连边，得到正面投影。向 H 面作垂线，依次得到水平投影点。按 A—B—C—D 的顺序连边，得到水平投影。向 W 面作垂线，依次得到侧面投影点。按 A—B—C—D 的顺序连边，得到侧面投影。转到垂直V面的位置，正面投影积聚成线。积聚后顶点仍各自对应；这条线不表示原平面只剩一条边。"
     },
     {
+      "id": "point-transfer",
+      "title": "面内点的投影",
+      "beats": [
+        {
+          "id": "point-transfer:problem",
+          "scene": "point-transfer",
+          "text": "已知正面、水平投影，P 在面内。由 p′ 求 p。",
+          "action": {
+            "type": "prepare",
+            "duration": 1.8
+          },
+          "anchor": [
+            "P_front",
+            "A_top"
+          ],
+          "callout_kind": "problem",
+          "indicator": "highlight",
+          "value": ""
+        },
+        {
+          "id": "point-transfer:carrier",
+          "scene": "point-transfer",
+          "text": "过 a′、p′ 作辅助线，交 b′c′ 于 e′。AE 的两端都在平面内，因此整条 AE 都在面内。",
+          "action": {
+            "type": "sequence",
+            "actions": [
+              {
+                "type": "line",
+                "id": "carrier-front",
+                "a": "A_front",
+                "b": "E_front",
+                "dashed": true
+              },
+              {
+                "type": "points",
+                "points": [
+                  {
+                    "ref": "E_front",
+                    "name": "e′"
+                  }
+                ]
+              }
+            ],
+            "duration": 2.2
+          },
+          "anchor": [
+            "A_front",
+            "P_front",
+            "E_front"
+          ],
+          "callout_kind": "normal",
+          "indicator": "highlight",
+          "value": ""
+        },
+        {
+          "id": "point-transfer:E-top",
+          "scene": "point-transfer",
+          "text": "E 在边 BC 上；由 e′ 向下对正，在 bc 上确定 e。",
+          "action": {
+            "type": "project_points",
+            "targets": [
+              {
+                "ref": "E_top",
+                "name": "e",
+                "paths": [
+                  [
+                    "E_front",
+                    "E_top"
+                  ],
+                  [
+                    "E_top",
+                    "E_top"
+                  ],
+                  [
+                    "E_top",
+                    "E_top"
+                  ]
+                ]
+              }
+            ],
+            "duration": 2.4
+          },
+          "anchor": [
+            "E_front",
+            "B_top",
+            "C_top"
+          ],
+          "callout_kind": "normal",
+          "indicator": "highlight",
+          "value": ""
+        },
+        {
+          "id": "point-transfer:carrier-top",
+          "scene": "point-transfer",
+          "text": "连接 a、e，得到同一条面内辅助线 AE 的水平投影。p 必须在 ae 上。",
+          "action": {
+            "type": "line",
+            "id": "carrier-top",
+            "a": "A_top",
+            "b": "E_top",
+            "dashed": true
+          },
+          "anchor": [
+            "A_top",
+            "E_top"
+          ],
+          "callout_kind": "normal",
+          "indicator": "highlight",
+          "value": ""
+        },
+        {
+          "id": "point-transfer:P-align",
+          "scene": "point-transfer",
+          "text": "由 p′ 向下作垂直 X 轴的对应线，与 ae 相交。",
+          "action": {
+            "type": "line",
+            "id": "P-align",
+            "a": "P_front",
+            "b": "P_top",
+            "dashed": true
+          },
+          "anchor": [
+            "P_front",
+            "P_top"
+          ],
+          "callout_kind": "normal",
+          "indicator": "highlight",
+          "value": ""
+        },
+        {
+          "id": "point-transfer:P-top",
+          "scene": "point-transfer",
+          "text": "交点就是 p：它既与 p′ 对正，又在面内辅助线 ae 上。",
+          "action": {
+            "type": "points",
+            "points": [
+              {
+                "ref": "P_top",
+                "name": "p"
+              }
+            ]
+          },
+          "anchor": [
+            "P_front",
+            "P_top"
+          ],
+          "callout_kind": "normal",
+          "indicator": "highlight",
+          "value": ""
+        },
+        {
+          "id": "point-transfer:erase",
+          "scene": "point-transfer",
+          "text": "擦去临时辅助线和点 E，保留 P 的两面投影。",
+          "action": {
+            "type": "erase",
+            "targets": [
+              "carrier-front",
+              "carrier-top",
+              "P-align"
+            ],
+            "points": [
+              "E_front",
+              "E_top"
+            ]
+          },
+          "anchor": [
+            "P_front",
+            "P_top"
+          ],
+          "callout_kind": "normal",
+          "indicator": "highlight",
+          "value": ""
+        }
+      ],
+      "text": "已知正面、水平投影，P 在面内。由 p′ 求 p。过 a′、p′ 作辅助线，交 b′c′ 于 e′。AE 的两端都在平面内，因此整条 AE 都在面内。E 在边 BC 上；由 e′ 向下对正，在 bc 上确定 e。连接 a、e，得到同一条面内辅助线 AE 的水平投影。p 必须在 ae 上。由 p′ 向下作垂直 X 轴的对应线，与 ae 相交。交点就是 p：它既与 p′ 对正，又在面内辅助线 ae 上。擦去临时辅助线和点 E，保留 P 的两面投影。"
+    },
+    {
       "id": "in-line",
       "title": "面内作线",
       "beats": [
         {
           "id": "in-line:problem",
-          "text": "给出平面 ABC，要求在面内作一条距 H 面 10 mm 的线。",
+          "text": "已知正面、水平投影，求面内一线，距 H 面 10 mm。画出它的正面、水平投影。",
           "action": {
             "type": "prepare",
             "duration": 1.8
@@ -336,8 +514,41 @@
           "scene": "in-horizontal"
         },
         {
+          "id": "in-line:front-result",
+          "scene": "in-horizontal",
+          "text": "连接 m′、n′，得到所求直线的正面投影 m′n′。这时面内直线已确定。",
+          "action": {
+            "type": "line",
+            "id": "front-result",
+            "a": "M_front",
+            "b": "N_front"
+          },
+          "anchor": [
+            "M_front",
+            "N_front"
+          ],
+          "callout_kind": "normal",
+          "indicator": "highlight",
+          "value": ""
+        },
+        {
+          "id": "in-line:other-goal",
+          "scene": "in-horizontal",
+          "text": "接下来补画同一条线的水平投影：用上一节的方法，分别求端点 M、N 的水平投影。",
+          "action": {
+            "type": "none"
+          },
+          "anchor": [
+            "M_front",
+            "N_front"
+          ],
+          "callout_kind": "normal",
+          "indicator": "highlight",
+          "value": ""
+        },
+        {
           "id": "in-line:other-points",
-          "text": "求两交点的另一面投影。",
+          "text": "M、N 分别在边 AB、BC 上；由 m′、n′ 向下对正，在 ab、bc 上确定 m、n。",
           "action": {
             "type": "project_points",
             "targets": [
@@ -393,7 +604,7 @@
         },
         {
           "id": "in-line:joined",
-          "text": "连接面内两点，得到所求面内直线。",
+          "text": "连接 m、n，得到已确定直线 MN 的水平投影。",
           "action": {
             "type": "line",
             "id": "joined",
@@ -473,7 +684,7 @@
           "value": ""
         }
       ],
-      "text": "给出平面 ABC，要求在面内作一条距 H 面 10 mm 的线。线上各点高度都为 10 mm，先画正面水平辅助线。辅助线与两条边的交点，同时属于这个平面。求两交点的另一面投影。连接面内两点，得到所求面内直线。擦去辅助线。若改为距 V 面 15 mm，就从水平投影画等距线；求交点的方法相同。"
+      "text": "已知正面、水平投影，求面内一线，距 H 面 10 mm。画出它的正面、水平投影。线上各点高度都为 10 mm，先画正面水平辅助线。辅助线与两条边的交点，同时属于这个平面。连接 m′、n′，得到所求直线的正面投影 m′n′。这时面内直线已确定。接下来补画同一条线的水平投影：用上一节的方法，分别求端点 M、N 的水平投影。M、N 分别在边 AB、BC 上；由 m′、n′ 向下对正，在 ab、bc 上确定 m、n。连接 m、n，得到已确定直线 MN 的水平投影。擦去辅助线。若改为距 V 面 15 mm，就从水平投影画等距线；求交点的方法相同。"
     },
     {
       "id": "in-point",
@@ -481,7 +692,7 @@
       "beats": [
         {
           "id": "in-point:problem",
-          "text": "平面内的点 P 距 H 面 15 mm、距 V 面 12 mm，怎样同时满足？",
+          "text": "求面内一点，距 H 面 15 mm、距 V 面 12 mm。画出它的正面、水平投影。",
           "action": {
             "type": "prepare",
             "duration": 1.8
@@ -684,7 +895,7 @@
           "scene": "in-point"
         }
       ],
-      "text": "平面内的点 P 距 H 面 15 mm、距 V 面 12 mm，怎样同时满足？先用高度 15 mm 作面内水平线，P 必须在这条线上。再从水平投影按距 V 面 12 mm 画辅助线。两条条件线的交点 p，同时满足两个面距。求p′。擦去辅助线。"
+      "text": "求面内一点，距 H 面 15 mm、距 V 面 12 mm。画出它的正面、水平投影。先用高度 15 mm 作面内水平线，P 必须在这条线上。再从水平投影按距 V 面 12 mm 画辅助线。两条条件线的交点 p，同时满足两个面距。求p′。擦去辅助线。"
     },
     {
       "id": "complete",
@@ -693,7 +904,7 @@
         {
           "id": "complete:third-problem",
           "scene": "third-general",
-          "text": "已知正面、侧面投影，先由 a′、a″ 求 a。",
+          "text": "已知正面、侧面投影，补水平投影。",
           "action": {
             "type": "prepare",
             "duration": 1.8
@@ -827,7 +1038,7 @@
         },
         {
           "id": "complete:problem",
-          "text": "普通四边形 ABCD 缺顶点 c 的水平投影，怎样借已知顶点求它？",
+          "text": "补出四边形顶点 C 的水平投影。",
           "action": {
             "type": "prepare",
             "duration": 1.8
@@ -1067,7 +1278,7 @@
         {
           "id": "complete:parallel-context",
           "scene": "parallel-quad",
-          "text": "已知平行四边形 ABCD，AC 为正平线，补水平投影。",
+          "text": "AC 为正平线，补全平行四边形的水平投影。",
           "action": {
             "type": "prepare",
             "duration": 2.4
@@ -1245,7 +1456,7 @@
           "value": ""
         }
       ],
-      "text": "已知正面、侧面投影，先由 a′、a″ 求 a。由 a″ 经45°线转移，与 a′ 对正，确定 a。同样求出 b、c。连接顶点，补出边界。普通四边形 ABCD 缺顶点 c 的水平投影，怎样借已知顶点求它？连接 a′、c′，借对角线建立一条面内辅助线。画对角线b′d′。两条对角线交于同一空间点 E，先确定 e′。连接b、d，作为辅助线。E 也在 BD 上；由 e′ 对应到 bd，确定 e。A、E、C 共线，所以 c 必须在 ae 的延长线上。再用 c′ 的左右位置，与 ae 相交确定 c。连接b、c、d。擦去辅助线。已知平行四边形 ABCD，AC 为正平线，补水平投影。AC 平行 V 面，a、c 到 X 的距离相同。由 c′ 向下对应，交点确定 c。连接 d、c；过 a 作 dc 的平行线。过 c 作 ad 的平行线，与前线交于 b。连成边界，擦去临时辅助线。"
+      "text": "已知正面、侧面投影，补水平投影。由 a″ 经45°线转移，与 a′ 对正，确定 a。同样求出 b、c。连接顶点，补出边界。补出四边形顶点 C 的水平投影。连接 a′、c′，借对角线建立一条面内辅助线。画对角线b′d′。两条对角线交于同一空间点 E，先确定 e′。连接b、d，作为辅助线。E 也在 BD 上；由 e′ 对应到 bd，确定 e。A、E、C 共线，所以 c 必须在 ae 的延长线上。再用 c′ 的左右位置，与 ae 相交确定 c。连接b、c、d。擦去辅助线。AC 为正平线，补全平行四边形的水平投影。AC 平行 V 面，a、c 到 X 的距离相同。由 c′ 向下对应，交点确定 c。连接 d、c；过 a 作 dc 的平行线。过 c 作 ad 的平行线，与前线交于 b。连成边界，擦去临时辅助线。"
     }
   ],
   "scenes": {
@@ -2151,7 +2362,7 @@
           "beats": [
             {
               "id": "in-horizontal:problem",
-              "text": "在平面ABC内作水平线，距H面10 mm。",
+              "text": "求面内一线，距 H 面 10 mm。画出它的正面、水平投影。",
               "action": {
                 "type": "prepare",
                 "duration": 1.8
@@ -2517,7 +2728,7 @@
           "beats": [
             {
               "id": "in-frontal:problem",
-              "text": "在平面ABC内作正平线，距V面15 mm。",
+              "text": "求面内一线，距 V 面 15 mm。画出它的正面、水平投影。",
               "action": {
                 "type": "prepare",
                 "duration": 1.8
@@ -2883,7 +3094,7 @@
           "beats": [
             {
               "id": "through-vertex:problem",
-              "text": "过平面ABC的顶点A作水平线。",
+              "text": "过 A 作面内水平线，画出它的正面、水平投影。",
               "action": {
                 "type": "prepare",
                 "duration": 1.8
@@ -3256,7 +3467,7 @@
           "beats": [
             {
               "id": "in-point:problem",
-              "text": "在平面ABC内，按两项面距确定点P。",
+              "text": "求面内一点，距 H 面 15 mm、距 V 面 12 mm。画出它的正面、水平投影。",
               "action": {
                 "type": "prepare",
                 "duration": 1.8
@@ -3710,7 +3921,7 @@
           "beats": [
             {
               "id": "quad-missing:problem",
-              "text": "给出平面四边形ABCD，补全水平投影。",
+              "text": "补全四边形的水平投影。",
               "action": {
                 "type": "prepare",
                 "duration": 1.8
@@ -3957,6 +4168,12 @@
         "diagonal_fraction": 0.5578938454046958,
         "bd_fraction": 0.4037643173205174
       },
+      "space_vertices": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
       "bounds": [
         -45.1,
         -37.75,
@@ -4134,7 +4351,7 @@
           "beats": [
             {
               "id": "parallel-quad:problem",
-              "text": "已知AC为正平线，补齐水平投影。",
+              "text": "AC 为正平线，补全平行四边形的水平投影。",
               "action": {
                 "type": "prepare"
               },
@@ -4350,6 +4567,12 @@
         "parallelogram": "ABCD",
         "AC_frontal": true
       },
+      "space_vertices": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
       "bounds": [
         -77.6,
         -43.4,
@@ -4492,6 +4715,12 @@
         "parallelogram": "ABCD",
         "AC_frontal": true
       },
+      "space_vertices": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
       "bounds": [
         -45,
         -31,
@@ -4661,11 +4890,212 @@
         "rigid_source": "intro",
         "scope_source": "t05-q02"
       },
+      "space_vertices": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
       "bounds": [
         -45.0,
         -50.37740992534498,
         50.37740992534498,
         68.32006770539398
+      ]
+    },
+    "point-transfer": {
+      "id": "point-transfer",
+      "title": "面内作水平线",
+      "question_id": "t03-q01",
+      "statement": "在平面ABC内作一条水平线，使其到H面的距离为10 mm。",
+      "source": {
+        "page": 12,
+        "archive": "题图/t03-q01-p12.png",
+        "image": "res://assets/plane_questions/t03-q01.png",
+        "sha256": "bc60d596c26c5bbd1152a6a6bcc5925dfba054dc215d45eb38030ad324c69b9c",
+        "original_text": "一、在平面ABC内作一条水平线，使其到H面的距离为10mm。(10分)"
+      },
+      "scale_basis": {
+        "kind": "teaching_scale",
+        "mm_per_pixel": 0.15,
+        "known_pixel_readings": {
+          "A": [
+            -198,
+            237,
+            -125
+          ],
+          "B": [
+            -290,
+            50,
+            -6
+          ],
+          "C": [
+            -36,
+            100,
+            -9
+          ]
+        },
+        "note": "无尺寸端点按原图统一教学尺度重绘，待求结果由约束求解；不作为原题尺寸。 面内点 P 为新增教学示意，不是原题给定点。"
+      },
+      "points": {
+        "A": [
+          -29.7,
+          -18.75,
+          35.55
+        ],
+        "B": [
+          -43.5,
+          -0.8999999999999999,
+          7.5
+        ],
+        "C": [
+          -5.3999999999999995,
+          -1.3499999999999999,
+          15.0
+        ],
+        "E": [
+          -22.544999999999998,
+          -1.1475,
+          11.625
+        ],
+        "P": [
+          -26.480249999999998,
+          -10.828875,
+          24.783749999999998
+        ]
+      },
+      "vertices": [
+        "A",
+        "B",
+        "C"
+      ],
+      "lines": {
+        "AB": [
+          "A",
+          "B"
+        ],
+        "BC": [
+          "B",
+          "C"
+        ],
+        "CA": [
+          "C",
+          "A"
+        ]
+      },
+      "known_points": [
+        "A_front",
+        "B_front",
+        "C_front",
+        "A_top",
+        "B_top",
+        "C_top",
+        "P_front"
+      ],
+      "known_lines": [
+        "AB_front",
+        "BC_front",
+        "CA_front",
+        "AB_top",
+        "BC_top",
+        "CA_top"
+      ],
+      "known_guides": [
+        [
+          "A_front",
+          "A_top"
+        ],
+        [
+          "B_front",
+          "B_top"
+        ],
+        [
+          "C_front",
+          "C_top"
+        ]
+      ],
+      "views": [
+        "front",
+        "top"
+      ],
+      "refs": {
+        "O": [
+          0,
+          0
+        ],
+        "A_front": [
+          -29.7,
+          35.55
+        ],
+        "A_top": [
+          -29.7,
+          -18.75
+        ],
+        "A_left": [
+          18.75,
+          35.55
+        ],
+        "B_front": [
+          -43.5,
+          7.5
+        ],
+        "B_top": [
+          -43.5,
+          -0.8999999999999999
+        ],
+        "B_left": [
+          0.8999999999999999,
+          7.5
+        ],
+        "C_front": [
+          -5.3999999999999995,
+          15.0
+        ],
+        "C_top": [
+          -5.3999999999999995,
+          -1.3499999999999999
+        ],
+        "C_left": [
+          1.3499999999999999,
+          15.0
+        ],
+        "E_front": [
+          -22.544999999999998,
+          11.625
+        ],
+        "E_top": [
+          -22.544999999999998,
+          -1.1475
+        ],
+        "E_left": [
+          1.1475,
+          11.625
+        ],
+        "P_front": [
+          -26.480249999999998,
+          24.783749999999998
+        ],
+        "P_top": [
+          -26.480249999999998,
+          -10.828875
+        ],
+        "P_left": [
+          10.828875,
+          24.783749999999998
+        ]
+      },
+      "groups": [],
+      "constraints": {
+        "E_on": "BC",
+        "P_on": "AE",
+        "E_fraction": 0.55,
+        "P_fraction": 0.45
+      },
+      "bounds": [
+        -50.5,
+        -25.75,
+        7,
+        42.55
       ]
     }
   },

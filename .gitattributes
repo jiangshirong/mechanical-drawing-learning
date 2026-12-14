@@ -9,3 +9,5 @@
 *.glb binary
 *.blend binary
 *.pdf binary
+*.jpg binary
+*.jpeg binary

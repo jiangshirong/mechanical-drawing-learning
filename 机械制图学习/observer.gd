@@ -1,6 +1,7 @@
 extends Control
 signal feature_selected(id: String, world: Array)
 signal observation_changed
+signal camera_changed
 const Stroke = preload("res://stroke_3d.gd")
 const UI = preload("res://ui_style.gd")
 var helper_key: Array = []
@@ -44,6 +45,8 @@ func _ready() -> void:
 	resized.connect(sync_render_size)
 	get_viewport().size_changed.connect(sync_render_size)
 	add_child(viewport)
+	viewport.transparent_bg=true
+	UI.model_backdrop(self)
 	image = TextureRect.new()
 	image.texture = viewport.get_texture()
 	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -58,7 +61,7 @@ func _ready() -> void:
 	var env_node := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = UI.BACKGROUND
+	env.background_color = UI.MODEL
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color.WHITE
 	env.ambient_light_energy = 0.65
@@ -140,6 +143,7 @@ func update_camera() -> void:
 	camera.size = zoom
 	camera.position = target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * 0.5
 	camera.look_at(target, Vector3.UP)
+	camera_changed.emit()
 	request_render()
 
 func get_state() -> Dictionary:
@@ -353,7 +357,10 @@ func pick(pos: Vector2) -> void:
 			best = distance
 			id = f.id
 			picked = f.points[0]
-	for c in data.curves:
+	# Named points keep their exact coordinates throughout the hit radius.
+	# Only search edges when no point was hit; retain the surface occlusion check.
+	var point_hit := not id.is_empty()
+	for c in ([] if point_hit else data.curves):
 		if c.get("projection_only", false): continue
 		for i in range(c.points.size()-1):
 			var a := camera.unproject_position(g(c.points[i]))

@@ -108,5 +108,7 @@ for t in tasks:
  target=APP/'assets/line_practice'/ (t['question_id']+'.png');target.parent.mkdir(parents=True,exist_ok=True)
  target.write_bytes((ROOT/'学习资料/题集识别'/t['source']['archive']).read_bytes())
 out=dict(schema_version=1,chapter_id='line',presentation=dict(characters_per_second=16,punctuation_pause=.18),tasks=tasks)
+from course_problem_copy import apply as concise_problems
+concise_problems(out)
 (APP/'模型/line_practice.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 print(dict(tasks=len(tasks),beats=sum(len(g['beats']) for t in tasks for g in t['groups'])))

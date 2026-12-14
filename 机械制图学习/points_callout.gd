@@ -89,10 +89,6 @@ func refresh() -> void:
 	cue_points.clear()
 	for ref in b.anchor: cue_points.append(demo.screen_anchor(str(ref),paper)-global_position)
 	protected = demo.protected_rects(paper,global_position)
-	if demo.question.visible:
-		var question_rect: Rect2 = demo.question.button.get_global_rect()
-		question_rect.position -= global_position
-		protected.append(question_rect.grow(4))
 	if paper and b.action.type == "line":
 		var start: Vector2 = demo.screen_anchor(str(b.action.a),true)-global_position
 		var end: Vector2 = demo.screen_anchor(str(b.action.b),true)-global_position

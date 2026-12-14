@@ -8,11 +8,9 @@ var config: Dictionary
 var sheet
 var stage
 var overlay
-var question
 var progress
 var previous: Button
 var next: Button
-var heading: Label
 var beats: Array = []
 var before_states: Array = []
 var after_states: Array = []
@@ -26,35 +24,30 @@ var epoch := 0
 var tween: Tween
 var preparing := false
 var held: Dictionary = {}
-var window_state: Dictionary
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left","right","top","bottom"]:add_theme_constant_override("margin_"+side,22)
 	var column:=VBoxContainer.new();add_child(column)
+	column.add_child(r.presentation_navigation("lessons"))
 	stage=HBoxContainer.new();stage.size_flags_vertical=Control.SIZE_EXPAND_FILL;column.add_child(stage)
 	sheet=preload("res://line_practice_board.gd").new();sheet.readonly=true;stage.add_child(sheet)
-	heading=Label.new();heading.add_theme_font_size_override("font_size",UI.CAPTION);column.add_child(heading)
 	var row:=HBoxContainer.new();column.add_child(row)
-	row.add_child(r.btn("退出",exit))
 	progress=preload("res://points_progress.gd").new();progress.size_flags_horizontal=Control.SIZE_EXPAND_FILL;progress.chapter_chosen.connect(jump);row.add_child(progress)
 	previous=r.btn("上一步",retreat);next=r.btn("下一步",advance)
 	for pair in [[previous,"A"],[next,"D"]]:
 		UI.teaching_navigation(pair[0]);pair[0].focus_mode=Control.FOCUS_NONE;row.add_child(pair[0]);var key:=Label.new();key.text=pair[1];key.add_theme_font_size_override("font_size",UI.CAPTION);row.add_child(key)
 	overlay=preload("res://line_solution_callout.gd").new();overlay.demo=self;add_child(overlay)
-	# The question widget reads the current task at entry, never a different exercise.
-	config={"statement":""};question=preload("res://points_question.gd").new();question.demo=self;add_child(question)
-	resized.connect(func():if active:call_deferred("fit_sheet"))
+	config={"statement":""}
+	sheet.view.resized.connect(func():if active:call_deferred("fit_sheet"))
 	hide()
 
 func enter(value: Dictionary) -> void:
 	if active or r.presentation_active():return
 	r.hide_source()
-	task=value;config={"statement":task.statement};question.label.text=task.statement;question.reset()
+	task=value;config={"statement":task.statement}
 	r.line_workspace.board.cancel_pending();r.line_workspace.board.save_draft()
 	r.line_workspace.hide();r.free_shell.hide()
-	window_state={"mode":DisplayServer.window_get_mode(),"size":DisplayServer.window_get_size(),"position":DisplayServer.window_get_position()}
-	if not "--qa" in OS.get_cmdline_user_args():DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	sheet.task=task;beats.clear();before_states.clear();after_states.clear();tick_items.clear();sheet.canvas.primitives.clear()
 	var count:=0.0;var guides:Dictionary={}
 	for i in range(task.groups.size()):
@@ -78,8 +71,7 @@ func enter(value: Dictionary) -> void:
 	active=true;show();progress.configure(task.groups);current_beat=0;prepare()
 
 func fit_sheet() -> void:
-	var captured:=epoch;await get_tree().process_frame
-	if not active or captured!=epoch:return
+	if not active:return
 	sheet.fit_task()
 	# Leave comfortable whitespace around actual drawing for screen-sized copy.
 	sheet.view.zoom*=.78;sheet.view.pan=sheet.view.size*.5-sheet.canvas.at([(task.bounds[0]+task.bounds[2])*.5,(task.bounds[1]+task.bounds[3])*.5])*sheet.view.zoom;sheet.view.apply_transform()
@@ -88,10 +80,10 @@ func fit_sheet() -> void:
 func prepare() -> void:
 	epoch+=1
 	if tween and tween.is_valid():tween.kill()
-	preparing=false;question.reset();hint_progress=0
+	preparing=false;hint_progress=0
 	apply_state(before_states[current_beat])
 	var b:Dictionary=beats[current_beat]
-	heading.text="%d / %d · %s" % [b.group+1,task.groups.size(),task.groups[b.group].title];progress.set_current(b.group)
+	progress.set_current(b.group)
 	overlay.set_copy(b.text);typing_schedule.clear();typing_clock=0
 	var clock:=0.0
 	for ch in b.text:
@@ -181,7 +173,6 @@ func protected_rects(_paper:bool,offset:Vector2) -> Array[Rect2]:
 	var result:Array[Rect2]=[];var tr:Transform2D=sheet.canvas.get_global_transform_with_canvas()
 	for rect in sheet.canvas.student_label_rects:result.append(Rect2(tr*rect.position-offset,rect.size*sheet.view.zoom))
 	result.append(Rect2(screen_anchor("O",true)-offset-Vector2(24,25),Vector2(52,52)))
-	result.append(Rect2(question.button.global_position-offset,question.button.size).grow(8))
 	var area:=Rect2(sheet.view.global_position-offset,sheet.view.size);var origin:=screen_anchor("O",true)-offset
 	result.append(Rect2(Vector2(area.position.x+15,origin.y-35),Vector2(48,38)))
 	if task.views.has("left"):
@@ -211,9 +202,6 @@ func exit() -> void:
 	if not active:return
 	epoch+=1
 	if tween and tween.is_valid():tween.kill()
-	active=false;phase="idle";preparing=false;held.clear();question.reset();hide()
+	active=false;phase="idle";preparing=false;held.clear();hide()
 	sheet.canvas.primitives.clear();sheet.canvas.tick_points.clear();overlay.title.hide()
-	if not "--qa" in OS.get_cmdline_user_args():
-		DisplayServer.window_set_mode(window_state.mode)
-		if window_state.mode==DisplayServer.WINDOW_MODE_WINDOWED:DisplayServer.window_set_size(window_state.size);DisplayServer.window_set_position(window_state.position)
 	r.line_workspace.show()

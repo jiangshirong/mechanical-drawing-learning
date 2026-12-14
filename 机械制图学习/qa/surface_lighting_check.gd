@@ -32,6 +32,14 @@ func settle()->void:
 	if c.player.phase=="ready":await h.click(c.next);await h.key(KEY_D)
 func mesh_checks()->void:
 	var space=c.space
+	# Include solids that normally first appear later in the walkthrough.
+	var previous:Dictionary=space.state
+	var all_solids:Dictionary=previous.duplicate(true)
+	for id in space.scene.entities:
+		if space.scene.entities[id].has("triangles"):
+			all_solids.parts[id]={"visibility":1.0}
+	space.update_state(all_solids,space.focus)
+	space.update_state(previous,space.focus)
 	for id in space.scene.entities:
 		var entity:Dictionary=space.scene.entities[id]
 		if not entity.has("triangles"):continue
@@ -50,6 +58,26 @@ func mesh_checks()->void:
 		check(space.active_scene+"/"+id+" source positions preserved",same)
 		check(space.active_scene+"/"+id+" outward normals and clockwise front",winding and finite)
 		check(space.active_scene+"/"+id+" no outline mesh",node.get_child_count()==1+entity.get("world",[]).size() and item.mesh.surface_get_primitive_type(0)==Mesh.PRIMITIVE_TRIANGLES)
+func projection_drag()->void:
+	for id in ["inner","shell"]:
+		await h.click(c.scene_tabs.get_node("Scene_"+id));await frames()
+		var pan_before:Vector2=c.paper.pan
+		var line:Dictionary=c.paper.scene.entities.body_front.paths.front[0]
+		var a:Array=line.points[0];var b:Array=line.points[1]
+		var start:Vector2=c.paper.global_position+c.paper.at([(a[0]+b[0])*.5,(a[1]+b[1])*.5],"front")
+		var press:=InputEventMouseButton.new();press.button_index=MOUSE_BUTTON_LEFT;press.position=start;press.pressed=true
+		r.get_viewport().push_input(press,true);await frames()
+		check(id+" start on outline",c.paper.moving_marker and c.paper.marker.size()==3)
+		for x in [-28,-25,-22]:
+			var motion:=InputEventMouseMotion.new();motion.button_mask=MOUSE_BUTTON_MASK_LEFT
+			motion.position=c.paper.global_position+c.paper.at([x,-30],"front")
+			r.get_viewport().push_input(motion,true);await frames()
+			var expected:=Vector3(x,30,0)*.001
+			check(id+" hidden bore "+str(x),c.space.marker.visible and c.space.marker.position.distance_to(expected)<.0001 and c.paper.pan==pan_before,c.paper.marker)
+		press.pressed=false;r.get_viewport().push_input(press,true);await frames()
+		check(id+" release",not c.paper.moving_marker)
+	FileAccess.open("res://qa/projection-drag.json",FileAccess.WRITE).store_string(JSON.stringify(checks,"\t"))
+
 func run(main)->void:
 	print("SURFACE_START")
 	r=main;c=r.course_workspace;h=load("res://line_practice_check.gd").new();h.r=r
@@ -61,6 +89,8 @@ func run(main)->void:
 	await h.click(r.knowledge_map.buttons.intersection_solids);await frames()
 	print("SURFACE_ENTRY ",c.visible)
 	check("actual map entry",c.visible and c.chapter.id=="intersection_solids")
+	if "--projection-drag" in OS.get_cmdline_user_args():
+		await projection_drag();return
 	for id in ["inner","shell"]:
 		await h.click(c.scene_tabs.get_node("Scene_"+id));await frames()
 		c.space.reset_camera();var with_ao:Image=await shot(id)
@@ -69,6 +99,7 @@ func run(main)->void:
 			var paper_rect:=Rect2i(c.paper.get_global_rect())
 			var paper_before:Image=r.get_viewport().get_texture().get_image().get_region(paper_rect)
 			c.space.environment.ssao_enabled=false
+			c.space.request_render()
 			var without_ao:Image=await shot(id+"-without-ao")
 			var paper_after:Image=r.get_viewport().get_texture().get_image().get_region(paper_rect)
 			check(id+" lighting leaves 2D projection unchanged",paper_before.get_data()==paper_after.get_data())
@@ -84,6 +115,7 @@ func run(main)->void:
 					max_delta=maxf(max_delta,delta)
 			check(id+" AO affects rendered pixels",changed>100,{"pixels":changed,"max_delta":max_delta})
 			c.space.environment.ssao_enabled=true
+			c.space.request_render()
 		var state_before:Dictionary=c.space.state.duplicate(true)
 		var old_yaw:float=c.space.yaw
 		await orbit(Vector2(85,32));check(id+" actual orbit",not is_equal_approx(old_yaw,c.space.yaw))
@@ -98,11 +130,11 @@ func run(main)->void:
 		await settle();await shot(id+"-lesson")
 		check(id+" lesson stable",c.player.state==c.player.after[c.player.current])
 		await orbit(Vector2(65,15));await shot(id+"-lesson-rotated")
-		await h.click(c.footer.get_node("CourseExit"));await frames()
+		await h.click(c.nav.get_node("CourseNav_observe"));await frames()
 		check(id+" exit restores camera",is_equal_approx(c.space.yaw,observe_yaw))
 		if stage=="after":
 			var count:int=c.space.world.get_child_count()
-			await h.click(c.nav.get_node("CourseNav_concept"));await h.click(c.footer.get_node("CourseExit"));await frames()
+			await h.click(c.nav.get_node("CourseNav_concept"));await h.click(c.nav.get_node("CourseNav_observe"));await frames()
 			check(id+" reused scene nodes",c.space.world.get_child_count()==count)
 			# Triangle winding also feeds ray picking; exercise the actual click path.
 			c.paper.marker=[];c.space.set_marker([])
@@ -119,7 +151,7 @@ func run(main)->void:
 			await orbit(Vector2(55,20));check(chapter+" rotation keeps source",saved_scene==c.space.scene)
 			await h.click(c.nav.get_node("CourseNav_concept"));await settle()
 			if chapter in ["section","threads"]:await shot("regression-"+chapter+"-lesson")
-			await h.click(c.footer.get_node("CourseExit"));c.leave_to_map();await frames()
+			await h.click(c.nav.get_node("CourseNav_observe"));c.leave_to_map();await frames()
 	check("offscreen",DisplayServer.window_get_position().x<0)
 	check("no focus",DisplayServer.window_get_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS))
 	check("isolated save",r.save_path=="user://qa-surface-lighting.json")

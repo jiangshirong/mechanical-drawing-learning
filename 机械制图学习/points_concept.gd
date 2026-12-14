@@ -87,11 +87,15 @@ func paper_primitives() -> Array:
 				item.name += "/"+label
 			else: result.append({"kind":"point","p":point,"name":label,"view":view,"order":-1,"step":-1})
 	var order := 0
+	var past: Dictionary = {}
+	for i in range(d.current_beat): past[d.beats[i].id] = true
 	for b in d.beats:
 		if b.get("scene","")!=scene: continue
 		var a: Dictionary = b.action
 		if a.type=="line":
-			result.append({"kind":"line","a":d.refs[a.a],"b":d.refs[a.b],"dashed":true,"order":order,"step":d.beats.find(b),"id":b.id})
+			if not past.has(a.get("last_beat","")):
+				result.append({"kind":"line","a":d.refs[a.a],"b":d.refs[a.b],"dashed":a.get("dashed",true),"order":order,
+					"step":d.beats.find(b),"id":b.id,"measurement":a.get("measurement",false),"end_dot":a.get("end_dot",false)})
 			order += 1
 		elif a.type=="point":
 			result.append({"kind":"point","p":d.refs[a.p],"name":a.name,"order":order,"step":d.beats.find(b)})

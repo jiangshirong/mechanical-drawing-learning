@@ -6,7 +6,7 @@ var cards: Dictionary = {}
 func layout_cards() -> void:
 	for item in graph.get("nodes", []):
 		var card: Control = cards[item.id]
-		card.size = Vector2(200, 36) if item.get("kind", "topic") == "group" else Vector2(204, 82)
+		card.size = Vector2(item.width, 76)
 		card.position = Vector2(item.position[0], item.position[1]) - card.size * 0.5
 	queue_redraw()
 
@@ -31,7 +31,8 @@ func _draw() -> void:
 	var heads: Dictionary = {}
 	for group in graph.get("groups", []):
 		var box := Rect2(group.rect[0], group.rect[1], group.rect[2], group.rect[3])
-		draw_style_box(UI.card("101f2b", "2b414f", 10), box)
+		draw_style_box(UI.card("20272c", "353f47", 9), box)
+		draw_line(box.position+Vector2(12,30),box.position+Vector2(12,66), Color("5ea69e"),3.0)
 	for edge in graph.get("edges", []):
 		var points := edge_points(edge)
 		var recommended: bool = edge.get("kind", "required") == "recommended"

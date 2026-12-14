@@ -44,25 +44,6 @@ def drawing(show=(),hide=(),duration=1.8):
 
 def apply(courses,scenes):
     r=Review(courses,scenes)
-    r.texts('basic_solids','prism',{'context':'点、线、面组成了立体。先看棱柱：怎样用投影说明它的形状？','edges':'棱柱相邻平面的交线是棱；同一条棱对应各面的线段。','point':'已知点在这条棱上，可在线的投影上定位它。'})
-    r.texts('basic_solids','cylinder',{'context':'换成圆柱：侧面是曲面，图中的两条直线还是棱吗？','silhouette':'圆柱侧面没有这两条棱；它们是从当前方向看见的曲面边界。','circle':'沿轴线看，圆柱积聚成圆；侧面上的点必落在圆周上。','point':'先在圆周上确定前后、左右位置，再用高度确定空间点。'})
-    r.texts('basic_solids','cone',{'context':'圆锥越靠近顶点越细。怎样确定它表面上的点？','generators':'从顶点连到底面圆周的直线叫母线，整条线都在锥面上。','level':'指定高度处的横截面是圆；高度不同，圆的大小也不同。','point':'已知点在这条母线上，再用高度定位；也可借同高度的圆定位。'})
-    r.texts('basic_solids','sphere',{'context':'球面没有棱和顶点。确定表面点时，可以借一个圆吗？','circle':'球的投影轮廓是圆，但轮廓内的点也可能在球面上。','level':'用水平面截球，得到同一高度的圆。','point':'先在这个圆上确定点的位置，再求其他投影；后面求交线也会用到它。'})
-    r.text('basic_solids:cylinder:circle','沿轴线看，圆柱轮廓是圆；侧面上的点都投影在圆周上。')
-    r.text('basic_solids:cone:point','选定这条母线，再与同高度的圆相交，确定表面点。')
-    r.beat('basic_solids:cone:point')['action']['parts']['point_generator']={'visibility':1.,'draw':1.}
-    r.beat('basic_solids:cone:point')['focus']+=['point_generator']
-    cuts={
-        'prism':('已知棱柱的切割位置，怎样补出截切后的侧面投影？','斜切面与各条棱相交，先求这些交点。','在棱柱的同一个面上，连接相邻交点。'),
-        'cylinder':('圆柱上方削去两侧，下方开槽，怎样补出侧面投影？','先找槽壁与圆柱的交点；俯视圆给出它们的前后位置。','水平截面上的交线是圆弧；竖直槽壁上的交线沿母线。'),
-        'cone':('横放的圆锥与两段圆柱被水平面截切，怎样补水平投影？','在圆锥上取几个垂直轴线的圆，分别求它们与截平面的交点。','锥面上的公共点连成曲线；圆柱部分的交线沿轴向。'),
-        'sphere':('半球上开一个槽，怎样求槽壁与球面的交线？','槽底、两侧槽壁分别与球面相交，先找它们交接处的点。','每个平面都从球上截出圆；只保留属于槽口边界的圆弧。')}
-    for kind,(context,guide,curve) in cuts.items():
-        r.texts('intersection_plane',kind,{'context':context,'remove':'移开被切去的材料，辨认截平面与原表面的公共边界。','guides':guide,'curve':curve,'answer':'从所求视图的方向看：可见边界画实线，被挡住的边界画虚线。','check':'切掉部分的旧轮廓不再保留；最后核对剩余外形。'})
-        r.add('intersection_plane',kind,'points','标出同时在截平面和原表面上的点。',after='guides',action=drawing(['common_points']),focus=['common_points'])
-        r.beat(f'intersection_plane:{kind}:answer')['action']['parts']['common_points']={'visibility':0.}
-        if kind!='prism':r.drop('intersection_plane',kind,['check'],'answer')
-    r.add('intersection_plane','prism','meaning','前面学过表面取点；截交线就是截平面与立体表面的公共点连成的边界。',after='context',focus=['retained','removed'])
     r.texts('intersection_solids','inner',{'context':'两个圆柱孔贯通后，孔壁在哪里相交？求这条相贯线。','surfaces':'这里参与相交的是两处孔壁，都是圆柱面，不是平面。','special':'先取轮廓处和对称位置的点，它们限定曲线的范围。','middle':'范围确定后，在中间补点，判断曲线怎样弯曲。','curve':'按孔壁上的相邻次序连接公共点，得到上下两处交线。','visible':'从正面看，孔内交线被外壁遮挡，画成虚线。'})
     r.add('intersection_solids','inner','one-point','先取竖孔圆周上的一个位置，它限定了一条竖直母线。',after='surfaces',action=drawing(['point_vertical']),focus=['point_vertical'])
     r.add('intersection_solids','inner','both-surfaces','再与横孔壁相交，这个点就同时属于两处孔壁。',after='one-point',action=drawing(['point_horizontal','common_point']),focus=['point_horizontal','common_point'])
@@ -217,8 +198,12 @@ def normalize(r):
                 if i==0 and action.get('scene'):
                     target=copy.deepcopy(action);target.pop('duration',None);target.pop('keyframes',None)
                     setup=copy.deepcopy(target)
-                    # Hide the old answer at once; fade only this example's known objects.
-                    for part in setup['parts'].values():part['visibility']=0.
+                    # Keep opaque models at their final visibility from the first
+                    # frame. Fading their meshes exposes internal and rear faces.
+                    for key,part in setup['parts'].items():
+                        entity=entities.get(key,{})
+                        opaque_mesh=(entity.get('triangles') or entity.get('model')) and entity.get('opacity',1)==1
+                        if not opaque_mesh:part['visibility']=0.
                     b['setup']=setup;b['prepare_with_text']=True;action['duration']=.65
                 else:
                     ids=set(action.get('parts',{}))
@@ -227,7 +212,7 @@ def normalize(r):
                     # Reading figures' ROI boxes are evidence pointers, not construction.
                     if entities.get('figure',{}).get('image'):
                         only_attention=not any(k.startswith('correct_') or k in ['top_edge','base_edge','bore_step','back_top','back_inner'] for k in ids)
-                    if only_attention:b['prepare_with_text']=True;action['duration']=.65
+                    if only_attention and b.get('prepare_with_text',True):b['prepare_with_text']=True;action['duration']=.65
                 if entities.get('figure',{}).get('image') and i>0:
                     wanted={k for k,p in action.get('parts',{}).items() if p.get('visibility',0)>0}|set(b.get('focus',[]))
                     # Reading emphasis must not accumulate on unrelated old regions.

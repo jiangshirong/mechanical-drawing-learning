@@ -12,10 +12,11 @@ func picture(name:String) -> void:
 	await frames(4);r.queue_redraw();await RenderingServer.frame_post_draw
 	r.get_viewport().get_texture().get_image().save_png("res://qa/navigation-dev-"+name+".png")
 func nav_checks(row:HBoxContainer,name:String,lecture:=true) -> void:
-	check(name+"_count",row.get_child_count()==(4 if lecture else 3))
-	var labels:Array=["知识图谱","观察","题目","讲解"]
-	for i in range(row.get_child_count()):
-		var button:Button=row.get_child(i)
+	var buttons:=row.get_children().filter(func(child):return child is Button)
+	check(name+"_count",buttons.size()==(4 if lecture else 3))
+	var labels:Array=["观察","讲解","题目","知识图谱"] if lecture else ["观察","题目","知识图谱"]
+	for i in range(buttons.size()):
+		var button:Button=buttons[i]
 		check(name+"_text_"+str(i),button.text==labels[i])
 		check(name+"_icon_"+str(i),button.icon!=null and button.icon.get_size()==Vector2(20,20))
 		check(name+"_icon_room_"+str(i),not button.expand_icon and button.get_combined_minimum_size().x>=button.get_theme_font("font").get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,button.get_theme_font_size("font_size")).x+28)
@@ -28,7 +29,7 @@ func run(root) -> void:
 	check("developer_default_off",not r.developer_mode and r.developer_buttons.all(func(b):return not b.visible))
 	r.open_map_example("points");await frames()
 	var tabs=r.points_tabs
-	check("point_header_names",tabs.get_child(1).text=="题目" and tabs.get_child(2).text=="讲解")
+	check("point_header_names",tabs.get_child(1).text=="讲解" and tabs.get_child(2).text=="题目")
 	check("point_header_icons",tabs.get_children().all(func(b):return b.icon!=null) and r.free_shell.find_child("MapEntry",true,false).icon!=null)
 	await keys([KEY_Q,KEY_W,KEY_E,KEY_R]);check("outside_map_no_unlock",not r.developer_mode)
 	await h.click(tabs.get_node("Mode_lessons"));await frames()
@@ -52,7 +53,7 @@ func run(root) -> void:
 		check("developer_visible_"+id,b.is_visible_in_tree())
 		await h.click(b);await frames();check("developer_source_opens_"+id,r.source_window.visible and r.source_image.texture!=null);r.hide_source()
 	r.open_map_example("line");await frames()
-	check("line_header_names",r.line_tabs.get_child(1).text=="题目" and r.line_tabs.get_child(2).text=="讲解")
+	check("line_header_names",r.line_tabs.get_child(1).text=="讲解" and r.line_tabs.get_child(2).text=="题目")
 	check("line_header_icons",r.line_tabs.get_children().all(func(b):return b.icon!=null))
 	await h.click(r.line_tabs.get_node("LineMode_lessons"));await frames()
 	row=r.line_workspace.lesson_list.get_child(0);nav_checks(row,"line")

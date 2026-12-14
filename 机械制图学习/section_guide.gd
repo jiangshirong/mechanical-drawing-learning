@@ -21,8 +21,6 @@ const Stroke = preload("res://stroke_3d.gd")
 const Focus = preload("res://guide_focus.gd")
 var focus_materials: Array[ShaderMaterial] = []
 var busy := false
-var fullscreen_requested := false
-var window_snapshot: Dictionary = {}
 var free_parents: Array = []
 var locked_controls: Array = []
 
@@ -59,8 +57,6 @@ func enter() -> void:
 	visual = r.data.guide.steps[current_step].state.duplicate()
 	apply_visual(visual)
 	update_lesson()
-	await r.get_tree().process_frame
-	if not active: return
 	apply_camera(camera_target())
 	finish_animation()
 	r.schedule_save()
@@ -250,8 +246,9 @@ func go_to(target: int, animate := true) -> void:
 	if animate:
 		var start := visual.duplicate()
 		var camera_start: Dictionary = r.observer.get_state()
+		var teaching_scene := scene_root
 		await r.get_tree().process_frame
-		if not active: return
+		if not active or not is_instance_valid(teaching_scene) or teaching_scene != scene_root: return
 		animation = r.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		animation.tween_method(animate_frame.bind(start,finish,camera_start,camera_target()),0.0,1.0,1.5)
 		animation.finished.connect(finish_animation)
@@ -343,11 +340,6 @@ func lock_free_controls(node: Node) -> void:
 	for child in node.get_children(): lock_free_controls(child)
 
 func enter_presentation() -> void:
-	window_snapshot = {"mode":DisplayServer.window_get_mode(),"size":DisplayServer.window_get_size(),"position":DisplayServer.window_get_position()}
-	fullscreen_requested = true
-	# Native fullscreen is suppressed in offscreen QA so tests cannot cover or
-	# focus the user's desktop. Production uses the actual fullscreen window mode.
-	if not "--qa" in OS.get_cmdline_user_args(): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	r.hide_source()
 	var focus: Control = r.get_viewport().gui_get_focus_owner()
 	if focus: focus.release_focus()
@@ -368,11 +360,6 @@ func exit_presentation() -> void:
 	locked_controls.clear()
 	r.guide_shell.hide()
 	r.free_shell.show()
-	if not "--qa" in OS.get_cmdline_user_args(): DisplayServer.window_set_mode(window_snapshot.mode)
-	if window_snapshot.mode == DisplayServer.WINDOW_MODE_WINDOWED:
-		DisplayServer.window_set_size(window_snapshot.size)
-		DisplayServer.window_set_position(window_snapshot.position)
-	fullscreen_requested = false
 
 func camera_target() -> Dictionary:
 	var pose: Dictionary = r.data.guide.steps[current_step].camera

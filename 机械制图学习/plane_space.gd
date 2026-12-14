@@ -54,7 +54,7 @@ func update_geometry()->void:
 		var count:=0
 		for v in ["front","top","left"]:
 			if demo.sheet.canvas.visible_refs.has(n+"_"+v) or n+"_"+v in demo.task.known_points:count+=1
-		if count>=2 or demo.scene_id=="intro":available.append(n)
+		if count>=2 or demo.scene_id=="intro" or n in demo.task.get("space_vertices",[]):available.append(n)
 	var mesh:=ImmediateMesh.new()
 	if available.size()>=3:
 		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)

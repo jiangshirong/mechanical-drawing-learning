@@ -168,6 +168,10 @@ def finalize(t):
   used=[p for k,p in t['refs'].items() if not k.endswith('_left')];t['bounds']=[min(x[0] for x in used)-7,min(x[1] for x in used)-7,max(x[0] for x in used)+7,max(x[1] for x in used)+7]
  return t
 for t in tasks:
+ if t['id'] in ['quad-missing','parallel-quad']:
+  # The space illustration is the full given face. Missing paper projections
+  # must not remove its vertices or replace its boundary with a triangle.
+  t['space_vertices']=list(t['vertices'])
  t['statement']={
   't01-q02':'作平面四边形ABCD的投影。',
   't02-q02':'已知直线AC为正平线，试补全平行四边形ABCD的水平投影。',
@@ -179,7 +183,7 @@ for t in tasks:
  }[t['question_id']]
  finalize(t)
 
-# Four method groups, using the same solved questions as geometry sources.
+# Method groups, using the same solved questions as geometry sources.
 concept=[];scenes={t['id']:copy.deepcopy(t) for t in tasks}
 def section(id,title):g=dict(id=id,title=title,beats=[]);concept.append(g);return g
 def cb(g,scene,id,text,action=None,anchor=None,kind='normal'):
@@ -203,12 +207,36 @@ edge['known_guides']=[];edge['constraints']={'front_collinear':True,'rigid_sourc
 cb(g,'edge-demo','edge-on','转到垂直V面的位置，正面投影积聚成线。',dict(type='prepare',duration=2.4),['A_front','C_front'])
 cb(g,'edge-demo','vertices','积聚后，各顶点仍分别对应。',anchor=['A_front','B_front','C_front'])
 
+# Teach a point's other projection before reusing it to project a face line.
+# This interior point is a teaching example on the existing triangle, not an
+# additional exam question. E lies on BC, P lies on AE; no depth is guessed.
+carrier=copy.deepcopy(scenes['in-horizontal']);carrier.update(id='point-transfer',groups=[])
+carrier['points']={n:copy.deepcopy(carrier['points'][n]) for n in 'ABC'}
+carrier['points']['E']=lerp(carrier['points']['B'],carrier['points']['C'],.55)
+carrier['points']['P']=lerp(carrier['points']['A'],carrier['points']['E'],.45)
+carrier['refs']={'O':[0,0]};finalize(carrier)
+carrier['known_points'].append('P_front')
+carrier['constraints']={'E_on':'BC','P_on':'AE','E_fraction':.55,'P_fraction':.45}
+carrier['scale_basis']['note']+=' 面内点 P 为新增教学示意，不是原题给定点。'
+scenes['point-transfer']=carrier
+g=section('point-transfer','面内点的投影')
+cb(g,'point-transfer','problem','已知平面 ABC 的正面、水平投影，点 P 在面内，已知 p′，求水平投影 p。',dict(type='prepare',duration=1.8),['P_front','A_top'],kind='problem')
+cb(g,'point-transfer','carrier','过 a′、p′ 作辅助线，交 b′c′ 于 e′。AE 的两端都在平面内，因此整条 AE 都在面内。',dict(type='sequence',actions=[dict(type='line',id='carrier-front',a='A_front',b='E_front',dashed=True),dict(type='points',points=[dict(ref='E_front',name='e′')])],duration=2.2),['A_front','P_front','E_front'])
+cb(g,'point-transfer','E-top','E 在边 BC 上；由 e′ 向下对正，在 bc 上确定 e。',dict(type='project_points',targets=[dict(ref='E_top',name='e',paths=[['E_front','E_top'],['E_top','E_top'],['E_top','E_top']])],duration=2.4),['E_front','B_top','C_top'])
+cb(g,'point-transfer','carrier-top','连接 a、e，得到同一条面内辅助线 AE 的水平投影。p 必须在 ae 上。',dict(type='line',id='carrier-top',a='A_top',b='E_top',dashed=True),['A_top','E_top'])
+cb(g,'point-transfer','P-align','由 p′ 向下作垂直 X 轴的对应线，与 ae 相交。',dict(type='line',id='P-align',a='P_front',b='P_top',dashed=True),['P_front','P_top'])
+cb(g,'point-transfer','P-top','交点就是 p：它既与 p′ 对正，又在面内辅助线 ae 上。',dict(type='points',points=[dict(ref='P_top',name='p')]),['P_front','P_top'])
+cb(g,'point-transfer','erase','擦去临时辅助线和点 E，保留 P 的两面投影。',dict(type='erase',targets=['carrier-front','carrier-top','P-align'],points=['E_front','E_top']),['P_front','P_top'])
+
 g=section('in-line','面内作线');base=scenes['in-horizontal']
 for group_data in base['groups']:
  for b in group_data['beats']:
   c=copy.deepcopy(b);c['id']='in-line:'+b['id'].split(':',1)[1];c['scene']='in-horizontal'
   if c['action']['type']=='prepare':c['text']='给出平面ABC，按已知面距在面内作线。'
   g['beats'].append(c)
+  if c['id']=='in-line:intersections':
+   cb(g,'in-horizontal','front-result','连接 m′、n′，得到所求直线的正面投影 m′n′。这时面内直线已确定。',dict(type='line',id='front-result',a='M_front',b='N_front'),['M_front','N_front'])
+   cb(g,'in-horizontal','other-goal','接下来补画同一条线的水平投影：用上一节的方法，分别求端点 M、N 的水平投影。',anchor=['M_front','N_front'])
 # Compact V-distance comparison on the same triangle, not a second full lesson.
 cut(base,1,-15,('F','G'));finalize(base)
 cb(g,'in-horizontal','frontal','给定距V面的距离，从水平投影入手。',dict(type='outline',paths=[['F_top','G_top'],['F_front','G_front']],points=[dict(ref=n+'_'+v,name=n.lower()+('′' if v=='front' else '')) for v in ['top','front'] for n in ['F','G']]),['F_top','G_top'])
@@ -235,6 +263,8 @@ source=dict(pdf_sha256=INDEX['source']['sha256'],questions=[dict(id=qid,text=Q[q
 for qid in dict.fromkeys(t['question_id'] for t in tasks):
  image=ROOT/'学习资料/题集识别'/Q[qid]['regions'][0]['image'];out=APP/'assets/plane_questions'/str(qid+'.png');out.parent.mkdir(exist_ok=True);out.write_bytes(image.read_bytes())
 for name,data in [('plane_questions',dict(schema_version=1,chapter_id='plane',source=source,tasks=tasks)),('plane_learning',dict(schema_version=1,chapter_id='plane',source=source,concept=concept,scenes=scenes,presentation=dict(characters_per_second=16,punctuation_pause=.18)))]:
+ from course_problem_copy import apply as concise_problems
+ concise_problems(data)
  if name=='plane_learning':
   from review_legacy_concepts import revise
   revise(data,'plane')

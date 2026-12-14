@@ -24,9 +24,9 @@ func run(main)->void:
 	h=load("res://line_practice_check.gd").new();h.r=r
 	var c=r.course_workspace
 	r.show_knowledge_map();await frames()
-	check("sixteen chapter map visible",r.map_active and r.knowledge_map.is_visible_in_tree() and r.knowledge_map.buttons.size()==16)
+	check("thirteen chapter map visible",r.map_active and r.knowledge_map.is_visible_in_tree() and r.knowledge_map.buttons.size()==13)
 	await picture("knowledge-map")
-	r.knowledge_map.view.center_on(Vector2(520,1240));await frames()
+	r.knowledge_map.view.center_on(r.knowledge_map.buttons.threads.get_rect().get_center());await frames()
 	await picture("knowledge-map-lower")
 	await h.click(r.knowledge_map.buttons.threads);await frames()
 	check("map card opens actual chapter",c.visible and c.chapter.id=="threads" and not r.map_active)
@@ -36,16 +36,18 @@ func run(main)->void:
 		r.open_map_example(id);await frames();await h.click(c.nav.get_node("CourseNav_lessons"));await frames()
 		print("EXTRA_CHAPTER_READY ",id)
 		check(id+" all navigation stays visible",c.nav.get_node("CourseNav_lessons").is_visible_in_tree())
-		for b in c.task_grid.get_children():check(id+" task within list "+b.name,r.get_global_rect().encloses(b.get_global_rect()))
+		for b in c.task_grid.get_children():
+			c.tasks.ensure_control_visible(b)
+			await frames(2)
+			check(id+" task within list "+b.name,c.tasks.get_global_rect().grow(1).encloses(b.get_global_rect()))
 		await picture(id+"-list")
 		var tid:String={"threads":"stud-connect","gears":"gear-pair","section":"section-combined","part_drawing":"read-lid"}[id]
 		await h.click(c.task_grid.get_node("CourseTask_"+tid));await frames();await h.key(KEY_D);await frames()
 		check(id+" full problem text",c.copy.visible_characters<0 or c.copy.visible_characters==c.copy.text.length())
 		check(id+" problem card contained",r.get_global_rect().encloses(c.caption.get_global_rect()))
-		check(id+" question avoids text",not c.question.button.get_global_rect().intersects(c.copy.get_global_rect()))
 		check(id+" footer contained",r.get_global_rect().encloses(c.footer.get_global_rect()))
 		await picture(tid+"-problem")
-		await h.click(c.footer.get_node("CourseExit"));c.leave_to_map();await frames()
+		await h.click(c.nav.get_node("CourseNav_lessons"));c.leave_to_map();await frames()
 	# Actual intermediate, not only stable endpoints, for both rotation variants.
 	for kind in ["rotated","combined"]:
 		r.open_map_example("section");c.start_task("section-"+kind);await frames()

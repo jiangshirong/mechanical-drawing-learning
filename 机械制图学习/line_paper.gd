@@ -46,8 +46,8 @@ func point_at(key: String,view: String) -> Vector2:
 
 func text(value: String,p: Vector2,color := INK,fs := 18) -> void:
 	var font := get_theme_default_font()
-	draw_string(font,p,value,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,color)
-	var width := font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
+	preload("res://axis_notation.gd").draw(self,font,p,value,fs,color)
+	var width := preload("res://axis_notation.gd").size(font,value,fs).x
 	label_rects.append(Rect2(p-Vector2(3,fs+3),Vector2(width+6,fs+9)))
 
 func dashed(a: Vector2,b: Vector2,color := INK) -> void:

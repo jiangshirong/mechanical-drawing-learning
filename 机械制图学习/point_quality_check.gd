@@ -10,6 +10,7 @@ func check(name: String, passed: bool, detail = null) -> void:
 func rendered() -> void:
 	r.observer.request_render()
 	await h.wait_frames(3)
+	r.queue_redraw()
 	await RenderingServer.frame_post_draw
 
 func screenshot(name: String) -> void:
@@ -70,9 +71,16 @@ func run(root, phase: String) -> void:
 		await h.click(pos)
 		check("smooth_dot_picking_"+str(r.data.id),r.paper.picked_world==point.world and r.observer.picked_world==point.world)
 		await screenshot(str(r.data.id)+"-selected")
+		var source:Dictionary=r.data.features.filter(func(f):return f.kind=="point")[0]
+		var center:Vector2=r.observer.camera.unproject_position(r.observer.g(source.points[0]))
+		for offset in [Vector2(4,1),Vector2(-3,-2)]:
+			var click_pos:Vector2=r.observer.global_position+(center+offset)*r.observer.size/Vector2(r.observer.viewport.size)
+			await h.click(click_pos)
+			check("space_point_exact_"+str(r.data.id)+str(offset),r.observer.picked_world==source.points[0] and r.paper.picked_world==source.points[0],r.observer.picked_world)
+		await screenshot(str(r.data.id)+"-space-selected")
 	await h.choose(0)
 	for label in plane_labels(): await overlap(label)
-	if stage=="after":
+	if stage=="after" and not "--selection-only" in OS.get_cmdline_user_args():
 		checks.append_array(await h.run(r))
 		checks.append_array(await load("res://point_drag_check.gd").new().run(r))
 	FileAccess.open("res://qa/point-quality-"+stage+".json",FileAccess.WRITE).store_string(JSON.stringify(checks,"\t"))

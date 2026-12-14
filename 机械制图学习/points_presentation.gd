@@ -5,7 +5,6 @@ const Stroke = preload("res://stroke_3d.gd")
 const UI = preload("res://ui_style.gd")
 const Callout = preload("res://points_callout.gd")
 const Progress = preload("res://points_progress.gd")
-const Question = preload("res://points_question.gd")
 const Concept = preload("res://points_concept.gd")
 var r
 var config: Dictionary
@@ -25,8 +24,6 @@ var state: Array = []
 var tween: Tween
 var previous: Button
 var next: Button
-var leave: Button
-var heading: Label
 var copy: RichTextLabel
 var stage: HBoxContainer
 var space
@@ -39,7 +36,6 @@ var feet: Array = []
 var rays: Array = []
 var distance_notes: Array = []
 var concept_value := Vector3.ZERO
-var window_state: Dictionary = {}
 var locked: Array = []
 var builds := 0
 var spatial_meshes: Array = []
@@ -52,7 +48,6 @@ var typing_schedule: Array[float] = []
 var epoch := 0
 var held_keys: Dictionary = {}
 var progress
-var question
 var concept
 
 func _ready() -> void:
@@ -60,6 +55,7 @@ func _ready() -> void:
 	for side in ["left","right","top","bottom"]: add_theme_constant_override("margin_"+side,22)
 	var column := VBoxContainer.new()
 	add_child(column)
+	column.add_child(r.presentation_navigation("concept"))
 	stage = HBoxContainer.new()
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(stage)
@@ -76,15 +72,8 @@ func _ready() -> void:
 	sheet = Board.new()
 	sheet.readonly = true
 	stage.add_child(sheet)
-	heading = Label.new()
-	heading.add_theme_font_size_override("font_size",UI.CAPTION)
-	heading.add_theme_color_override("font_color",UI.MUTED)
-	column.add_child(heading)
 	var row := HBoxContainer.new()
 	column.add_child(row)
-	leave = r.btn("退出",exit)
-	leave.name = "PointsExit"
-	row.add_child(leave)
 	progress = Progress.new()
 	progress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	progress.chapter_chosen.connect(jump_chapter)
@@ -104,17 +93,14 @@ func _ready() -> void:
 		key.add_theme_font_size_override("font_size",UI.CAPTION)
 		key.add_theme_color_override("font_color",UI.MUTED)
 		unit.add_child(key)
-	for b in [leave,previous,next]: b.focus_mode = Control.FOCUS_NONE
+	for b in [previous,next]: b.focus_mode = Control.FOCUS_NONE
 	overlay = Callout.new()
 	overlay.demo = self
 	add_child(overlay)
 	copy = overlay.label
-	question = Question.new()
-	question.demo = self
-	add_child(question)
 	concept = Concept.new()
 	concept.d = self
-	resized.connect(func(): if active: call_deferred("fit_paper"))
+	sheet.view.resized.connect(func(): if active: call_deferred("fit_paper"))
 	hide()
 
 func _process(delta: float) -> void:
@@ -151,12 +137,11 @@ func enter(mode: String) -> void:
 	r.hide_source()
 	active = true
 	kind = mode
+	r.mark_navigation(find_child("LessonNavigation",true,false),"concept" if kind=="concept" else "lessons")
 	epoch += 1
 	held_keys.clear()
 	steps = config.concept if kind == "concept" else config.solution
 	progress.configure(steps)
-	question.reset()
-	question.visible = kind == "solution"
 	beats.clear()
 	for i in range(steps.size()):
 		for original in steps[i].beats:
@@ -180,8 +165,6 @@ func enter(mode: String) -> void:
 	r.paper.picking_enabled = false
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus: focus.release_focus()
-	window_state = {"mode":DisplayServer.window_get_mode(),"size":DisplayServer.window_get_size(),"position":DisplayServer.window_get_position()}
-	if not "--qa" in OS.get_cmdline_user_args(): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	show()
 	space.visible = kind == "concept"
 	if kind == "concept" and not is_instance_valid(scene):
@@ -189,6 +172,7 @@ func enter(mode: String) -> void:
 		concept.build()
 	compile_states()
 	sheet.canvas.concept_focus = false
+	sheet.canvas.show_preset_diagonal = kind == "solution"
 	sheet.canvas.primitives = solution_primitives() if kind == "solution" else []
 	prepare_beat()
 
@@ -220,6 +204,9 @@ func resolve_parameters() -> void:
 		substitutions[key+"_z"] = str(int(p[2]))
 	var a: Array = r.data.parameters.points_mm.A
 	var b: Array = r.data.parameters.points_mm.B
+	refs.miter_corner = [10.0,0.0]
+	refs.miter_second = [10.0,-10.0]
+	refs.miter_end = [extent,-extent]
 	refs.B_left_offset = [b[0],a[2]]
 	refs.B_back_offset = [a[0],b[1]]
 	substitutions.dx = str(int(absf(b[0]-a[0])))
@@ -286,7 +273,6 @@ func prepare_beat() -> void:
 	sheet.canvas.size = Vector2(extent[0],extent[1])
 	apply_state(before_states[current_beat])
 	sheet.canvas.focused_step = current_beat
-	heading.text = "%d / %d · %s" % [current_step+1,steps.size(),steps[current_step].title]
 	progress.set_current(current_step)
 	progress.queue_redraw()
 	if kind == "concept":
@@ -305,9 +291,7 @@ func prepare_beat() -> void:
 	call_deferred("fit_paper")
 
 func fit_paper() -> void:
-	var captured := epoch
-	await get_tree().process_frame
-	if not active or captured != epoch: return
+	if not active: return
 	if sheet.visible: sheet.view.fit_content()
 	overlay.geometry_key.clear()
 	overlay.refresh()
@@ -333,7 +317,6 @@ func jump_chapter(index: int) -> void:
 	for i in range(beats.size()):
 		if beats[i].group == index:
 			current_beat = i
-			question.reset()
 			prepare_beat()
 			return
 
@@ -513,7 +496,7 @@ func protected_rects(paper: bool,offset: Vector2) -> Array[Rect2]:
 			["Z",Vector2(canvas.ORIGIN.x,lo.y+28/zoom),Vector2(10,0)],
 			["Y_H",Vector2(canvas.ORIGIN.x,hi.y-22/zoom),Vector2(10,0)]]:
 			var label_point: Vector2 = transform*(label_data[1]+label_data[2]/zoom)-offset
-			var measure: Vector2 = canvas.get_theme_default_font().get_string_size(label_data[0],HORIZONTAL_ALIGNMENT_LEFT,-1,18)
+			var measure: Vector2 = preload("res://axis_notation.gd").size(canvas.get_theme_default_font(),label_data[0],18)
 			result.append(Rect2(label_point-Vector2(4,22)*text_scale,Vector2(measure.x+8,28)*text_scale))
 		for item in sheet.canvas.primitives:
 			if item.kind != "point" or sheet.canvas.progress <= float(item.order): continue
@@ -543,22 +526,16 @@ func exit() -> void:
 	phase = "idle"
 	busy = false
 	held_keys.clear()
-	question.reset()
 	overlay.geometry_key.clear()
 	hide()
 	for entry in locked: entry[0].set(entry[1],entry[2])
 	locked.clear()
-	if not "--qa" in OS.get_cmdline_user_args():
-		DisplayServer.window_set_mode(window_state.mode)
-		if window_state.mode == DisplayServer.WINDOW_MODE_WINDOWED:
-			DisplayServer.window_set_size(window_state.size)
-			DisplayServer.window_set_position(window_state.position)
-	r.observer.interaction_enabled = true
-	r.paper.picking_enabled = true
-	r.apply_points_mode()
-	r.observer.request_render()
+	if r.chapter_lessons and r.chapter_lessons.returning:
+		r.chapter_lessons.resume()
+	else:
+		r.apply_points_mode()
+		r.observer.request_render()
 	r.schedule_save()
-	if r.chapter_lessons and r.chapter_lessons.returning:r.chapter_lessons.resume()
 
 func node(parent: Node3D) -> Node3D:
 	var n := Node3D.new()

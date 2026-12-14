@@ -1,4 +1,5 @@
 extends MarginContainer
+const UI = preload("res://ui_style.gd")
 var r
 var chapter_id:=""
 var returning:=false
@@ -17,10 +18,17 @@ func enter() -> void:
 	for child in column.get_children():column.remove_child(child);child.queue_free()
 	buttons.clear()
 	var row:HBoxContainer=r.lesson_navigation(observe,knowledge if chapter_id=="points" else Callable());column.add_child(row)
-	var title:=Label.new();title.text="题目";title.add_theme_font_size_override("font_size",preload("res://ui_style.gd").TITLE);column.add_child(title)
+	column.add_child(UI.task_legend())
+	var list:=UI.task_list(column)
 	var button:Button=r.btn("作点 A、B 的三面投影" if chapter_id=="points" else "绘制双孔连接件的全剖视图",start)
 	button.name="Lesson_"+chapter_id;button.alignment=HORIZONTAL_ALIGNMENT_LEFT;button.focus_mode=Control.FOCUS_NONE;button.custom_minimum_size.y=58
-	column.add_child(button);buttons.append(button)
+	UI.task_entry(button);list.add_child(button);buttons.append(button)
+	if chapter_id=="points":
+		var extra:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://模型/points_questions.json"))
+		for task in extra.tasks:
+			var entry:Button=r.btn(task.title,start_extra.bind(task.id))
+			entry.name="Lesson_"+task.id;entry.alignment=HORIZONTAL_ALIGNMENT_LEFT;entry.focus_mode=Control.FOCUS_NONE;entry.custom_minimum_size.y=58
+			UI.task_entry(entry);list.add_child(entry);buttons.append(entry)
 	resume()
 
 func resume() -> void:
@@ -38,6 +46,11 @@ func start() -> void:
 
 func knowledge() -> void:
 	returning=true;hide();r.points_demo.enter("concept")
+
+func start_extra(task_id:String)->void:
+	if r.presentation_active() or not is_visible_in_tree():return
+	returning=true;hide()
+	r.course_workspace.open_supplemental_task(task_id)
 
 func observe() -> void:
 	clear();r.points_mode="observe";r.apply_points_mode();r.observer.request_render()

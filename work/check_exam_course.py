@@ -13,7 +13,7 @@ courses={p.stem:load(p) for p in (APP/'模型/course').glob('*.json')}
 coverage=load(APP/'模型/course_coverage.json');index=load(ROOT/'学习资料/题集识别/题集索引.json')
 check('69 original questions',len(coverage['questions'])==69 and {q['question'] for q in coverage['questions']}=={q['id'] for q in index['questions']})
 check('43 source pages',index['source']['sha256']==coverage['source_sha256'])
-check('16 registered chapters',len(load(APP/'模型/course_registry.json')['chapters'])==16)
+check('13 registered chapters',len(load(APP/'模型/course_registry.json')['chapters'])==13)
 check('all demands have executable methods',all(r['demonstrations'] for q in coverage['questions'] for r in q['requirements']))
 check('no unclassified method',all(ref['status']!='待核实' for q in coverage['questions'] for r in q['requirements'] for ref in r['demonstrations']))
 for chapter,c in courses.items():
@@ -28,9 +28,15 @@ for chapter,c in courses.items():
                 check(b['id']+' explicit evidence record',all(k in b['teaching'] for k in ['learner_question','visual_evidence','resolved_uncertainty']))
                 check(b['id']+' action references resolve',all(k in es for k in b.get('action',{}).get('parts',{})))
                 for k,p in b.get('action',{}).get('parts',{}).items():
-                    if p.get('visibility',0)>0:check(b['id']+' nonempty '+k,any(es[k].get(field) for field in ['paths','world','triangles','model','labels','image','brace']))
+                    if p.get('visibility',0)>0:check(b['id']+' nonempty '+k,any(es[k].get(field) for field in ['paths','sheet_paths','sheet_mark','dots','world','world_dots','world_labels','triangles','model','labels','image','brace','paper_tool','tool_edge']))
 for id,s in scenes.items():
     for key,e in s['entities'].items():
+        if mark:=e.get('sheet_mark'):
+            pos=mark['at']
+            check(id+'/'+key+' labelled point on sheet',bool(mark['text']) and all(pos[k] in s['views'] for k in ['x_view','y_view']) and np.isfinite([pos['x'],pos['y']]).all())
+        if tool:=e.get('paper_tool'):
+            check(id+'/'+key+' drafting tool texture and bounds', (APP/tool['image']).is_file()
+                  and min(tool['local_rect'][2:])>0 and len(tool['outline'])>=3)
         if e.get('triangles'):
             check(id+'/'+key+' finite triangular mesh',len(e['triangles'])%3==0 and np.isfinite(e['triangles']).all())
         for v,paths in e.get('paths',{}).items():
@@ -110,6 +116,59 @@ for id in ['tolerance_perpendicular','tolerance_plane','tolerance_parallel']:
     elif id.endswith('plane'):valid=all(30<=p[0]<=40 for p in points)
     else:valid=all(25<=p[2]<=35 for p in points)
     check(id+' actual feature within tolerance zone',valid)
+
+# Supplemental points: test the common 3D and diagram geometry independently.
+for number in range(26,30):
+    sid=f'basic_surface_2_{number}'
+    scene=scenes[sid];params=scene['parameters'];entities=scene['entities']
+    origins=params['view_origins']
+    def miter_path(key):return np.array(entities[key]['paths']['front'][0]['points'])
+    horizontal,vertical=(miter_path('miter_datum_'+axis) for axis in ('h','v'))
+    start,end=miter_path('miter');back_start,back_end=miter_path('miter_extension')
+    if number==26:
+        x,y,z=params['vertices']['R']
+        check(f'{sid} use three projections of the same rear base vertex',
+              np.array_equal(horizontal[0],np.add(origins['top'],[x,y]))
+              and np.array_equal(vertical[0],np.add(origins['side'],[y,-z]))
+              and np.array_equal(start,np.add(origins['front'],[x,-z]))
+              and np.array_equal(end,horizontal[1]) and np.array_equal(end,vertical[1]))
+        check(f'{sid} equal gap makes the corner join and its extension 45 degrees',
+              np.array_equal(end,[vertical[0,0],horizontal[0,1]]) and np.array_equal(back_start,end)
+              and (end-start)[0]==(end-start)[1]>0 and (back_end-end)[0]==(back_end-end)[1]>0)
+        for key,(_,depth,_) in params['points'].items():
+            u,v=np.add([origins['side'][0],origins['top'][1]],depth)
+            check(f'{sid} transfer at {key} reaches the drawn diagonal',start[0]<=u<=back_end[0] and np.isclose(u-start[0],v-start[1]))
+    else:
+        leg_h,leg_v=(miter_path('miter_equal_'+axis) for axis in ('h','v'))
+        check(f'{sid} datum intersection uses common depth zero',np.array_equal(horizontal[1],vertical[1])
+              and np.array_equal(start,[origins['side'][0],origins['top'][1]]) and np.array_equal(start,horizontal[1])
+              and horizontal[0,1]==start[1] and vertical[0,0]==start[0])
+        along=leg_h[1]-leg_h[0];down=leg_v[1]-leg_v[0]
+        check(f'{sid} equal legs construct both directions of 45 degrees',np.array_equal(leg_h[0],start)
+              and np.array_equal(leg_h[1],leg_v[0]) and along[1]==down[0]==0 and along[0]==down[1]>0
+              and np.array_equal(back_start,start) and np.array_equal(end-start,start-back_end)
+              and (end-start)[0]==(end-start)[1]>0 and end[0]>=leg_v[1,0])
+    for key,(x,y,z) in params['points'].items():
+        if number==26:
+            base={'A':'L','B':'R','C':'N'}[key]
+            v=params['vertices'];apex=np.array(v['S']);a=np.array(v[base])-apex
+            b=np.array(v['N' if key=='B' else base])-apex
+            matrix=np.stack([a,b] if key=='B' else [a],axis=1)
+            rel=np.array([x,y,z])-apex;uv=np.linalg.lstsq(matrix,rel,rcond=None)[0]
+            on_surface=np.linalg.norm(matrix@uv-rel)<1e-7 and min(uv)>=0 and sum(uv)<=1
+        elif number==27:
+            on_surface=0<z<params['height'] and abs(x*x+y*y-params['radius']**2)<1e-7
+        elif number==28:
+            on_surface=0<=z<params['height'] and abs(x*x+y*y-(params['radius']*(1-z/params['height']))**2)<1e-7
+        else:
+            on_surface=abs(x*x+y*y+z*z-params['radius']**2)<1e-7
+        check(f'{sid} {key} on surface',bool(on_surface))
+        for view,local in [('front',(x,-z)),('top',(x,y)),('side',(y,-z))]:
+            marker=entities[f'{key}_{view}']
+            check(f'{sid} {key} {view} projected position',np.linalg.norm(np.array(marker['dots']['front'][0])-np.add(origins[view],local))<1e-7)
+    upper=max(y for _,y in entities['outline_front_0']['paths']['front'][0]['points'])
+    lower=min(y for _,y in entities['outline_top_0']['paths']['front'][0]['points'])
+    check(f'{sid} front and top separated',lower-upper>8)
 
 write_json(APP/'qa/course-geometry-content.json',checks)
 failures=[c for c in checks if not c['passed']]

@@ -8,11 +8,9 @@ var config: Dictionary
 var sheet
 var stage
 var overlay
-var question
 var progress
 var previous: Button
 var next: Button
-var heading: Label
 var beats: Array = []
 var before_states: Array = []
 var after_states: Array = []
@@ -36,27 +34,24 @@ var scene_starts:Dictionary={}
 var source_scene:Dictionary={}
 var return_list:=false
 var held: Dictionary = {}
-var window_state: Dictionary
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left","right","top","bottom"]:add_theme_constant_override("margin_"+side,22)
 	var column:=VBoxContainer.new();add_child(column)
+	column.add_child(r.presentation_navigation("concept" if kind=="concept" else "lessons"))
 	stage=HBoxContainer.new();stage.size_flags_vertical=Control.SIZE_EXPAND_FILL;column.add_child(stage)
 	space=preload("res://observer.gd").new();space.size_flags_horizontal=Control.SIZE_EXPAND_FILL;space.size_flags_vertical=Control.SIZE_EXPAND_FILL;space.rotation_only=true;space.picking_enabled=false;stage.add_child(space)
 	spatial=preload("res://plane_space.gd").new();space.add_child(spatial);spatial.setup(self)
 	sheet=preload("res://plane_board.gd").new();sheet.readonly=true;sheet.size_flags_horizontal=Control.SIZE_EXPAND_FILL;stage.add_child(sheet)
-	heading=Label.new();heading.add_theme_font_size_override("font_size",UI.CAPTION);column.add_child(heading)
 	var row:=HBoxContainer.new();column.add_child(row)
-	row.add_child(r.btn("退出",exit))
 	progress=preload("res://points_progress.gd").new();progress.size_flags_horizontal=Control.SIZE_EXPAND_FILL;progress.chapter_chosen.connect(jump);row.add_child(progress)
 	previous=r.btn("上一步",retreat);next=r.btn("下一步",advance)
 	for pair in [[previous,"A"],[next,"D"]]:
 		UI.teaching_navigation(pair[0]);pair[0].focus_mode=Control.FOCUS_NONE;row.add_child(pair[0]);var key:=Label.new();key.text=pair[1];key.add_theme_font_size_override("font_size",UI.CAPTION);row.add_child(key)
 	overlay=preload("res://plane_callout.gd").new();overlay.demo=self;add_child(overlay)
-	# The question widget reads the current task at entry, never a different exercise.
-	config={"statement":""};question=preload("res://points_question.gd").new();question.demo=self;add_child(question)
-	resized.connect(func():if active:call_deferred("fit_sheet"))
+	config={"statement":""}
+	sheet.view.resized.connect(func():if active:call_deferred("fit_sheet"))
 	hide()
 
 func enter(value:Dictionary={}) -> void:
@@ -67,10 +62,8 @@ func enter(value:Dictionary={}) -> void:
 		lesson=r.plane_config;groups=lesson.concept;scenes=lesson.scenes
 	else:
 		lesson=value;groups=value.groups;scenes={value.id:value}
-	config={"statement":value.get("statement","")};question.label.text=config.statement;question.reset();question.visible=kind=="solution"
+	config={"statement":value.get("statement","")}
 	space.visible=kind=="concept"
-	window_state={"mode":DisplayServer.window_get_mode(),"size":DisplayServer.window_get_size(),"position":DisplayServer.window_get_position()}
-	if not "--qa" in OS.get_cmdline_user_args():DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	beats.clear();before_states.clear();after_states.clear();compiled.clear();scene_starts.clear()
 	var count:=0.0;var last_scene:="";var last_final:Dictionary={}
 	for i in range(groups.size()):
@@ -112,8 +105,7 @@ func compile_action(action:Dictionary,items:Array,count:float)->float:
 	return count+1 if action.type!="none" else count
 
 func fit_sheet() -> void:
-	var captured:=epoch;await get_tree().process_frame
-	if not active or captured!=epoch:return
+	if not active:return
 	sheet.fit_task()
 	# Leave comfortable whitespace around actual drawing for screen-sized copy.
 	sheet.view.zoom*=.78;sheet.view.pan=sheet.view.size*.5-sheet.canvas.at([(task.bounds[0]+task.bounds[2])*.5,(task.bounds[1]+task.bounds[3])*.5])*sheet.view.zoom;sheet.view.apply_transform()
@@ -122,13 +114,13 @@ func fit_sheet() -> void:
 func prepare() -> void:
 	epoch+=1
 	if tween and tween.is_valid():tween.kill()
-	preparing=false;question.reset();hint_progress=0
+	preparing=false;hint_progress=0
 	scene_id=beats[current_beat].scene;task=scenes[scene_id].duplicate(true);sheet.task=task;sheet.canvas.primitives=compiled[scene_id];source_scene=scene_starts[scene_id]
 	if kind=="concept":
 		r.plane_step_id=beats[current_beat].id;r.schedule_save();space.yaw=-.48;space.pitch=.38;space.target=Vector3(-.022,.020,.014);space.zoom=.12;space.update_camera();spatial.offsets.clear()
 	apply_state(before_states[current_beat])
 	var b:Dictionary=beats[current_beat]
-	heading.text="%d / %d · %s" % [b.group+1,groups.size(),groups[b.group].title];progress.set_current(b.group)
+	progress.set_current(b.group)
 	overlay.set_copy(b.text);typing_schedule.clear();typing_clock=0
 	var clock:=0.0
 	for ch in b.text:
@@ -247,7 +239,6 @@ func protected_rects(_paper:bool,offset:Vector2) -> Array[Rect2]:
 			result.append(Rect2(screen_anchor(item.ref,true)-offset-Vector2(80,80),Vector2(160,160)))
 	for ref in task.known_points:result.append(Rect2(screen_anchor(ref,true)-offset-Vector2(30,35),Vector2(65,65)))
 	result.append(Rect2(screen_anchor("O",true)-offset-Vector2(24,25),Vector2(52,52)))
-	result.append(Rect2(question.button.global_position-offset,question.button.size).grow(8))
 	var area:=Rect2(sheet.view.global_position-offset,sheet.view.size);var origin:=screen_anchor("O",true)-offset
 	result.append(Rect2(Vector2(area.position.x+15,origin.y-35),Vector2(48,38)))
 	if task.views.has("left"):
@@ -280,11 +271,8 @@ func exit()->void:
 	if not active:return
 	epoch+=1
 	if tween and tween.is_valid():tween.kill()
-	active=false;phase="idle";preparing=false;held.clear();question.reset();hide();overlay.title.hide()
+	active=false;phase="idle";preparing=false;held.clear();hide();overlay.title.hide()
 	spatial.offsets.clear();space.dragging=false
 	spatial.projection_rays.clear();spatial.projection_strokes.mesh=null
-	if not "--qa" in OS.get_cmdline_user_args():
-		DisplayServer.window_set_mode(window_state.mode)
-		if window_state.mode==DisplayServer.WINDOW_MODE_WINDOWED:DisplayServer.window_set_size(window_state.size);DisplayServer.window_set_position(window_state.position)
 	if kind=="solution" or return_list:r.plane_questions.show()
 	else:r.plane_questions.observe()

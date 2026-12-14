@@ -35,11 +35,14 @@ func run(root,flag:String)->void:
 		check("resume_before",is_equal_approx(r.plane_demo.sheet.canvas.progress,r.plane_demo.before_states[r.plane_demo.current_beat]) or r.plane_demo.preparing)
 		r.plane_demo.exit();r.plane_step_id="invalid";r.plane_demo.enter();await frames();check("invalid_first",r.plane_demo.current_beat==0);r.plane_demo.exit();finish("plane-reopen.json");return
 	await h.click(r.plane_tabs.get_node("PlaneMode_lessons"));await frames()
-	var menu=r.plane_questions;check("eight_tasks",menu.visible and menu.lesson_buttons.size()==8)
+	var menu=r.plane_questions;check("ten_tasks",menu.visible and menu.lesson_buttons.size()==10)
 	var nav:HBoxContainer=menu.get_child(0).get_child(0)
-	check("four_nav",nav.get_child_count()==4 and nav.get_node("Nav_lessons").button_pressed)
+	check("four_nav",nav.get_children().filter(func(node):return node is Button).size()==4 and nav.get_node("Nav_lessons").button_pressed)
 	await h.click(nav.get_node("Nav_lessons"));check("current_stays",menu.visible)
-	for button in menu.lesson_buttons:check("list_bounds_"+button.name,r.get_global_rect().encloses(button.get_global_rect()))
+	for button in menu.lesson_buttons:
+		await h.reveal(button)
+		check("list_bounds_"+button.name,r.get_global_rect().encloses(button.get_global_rect()))
+	await h.reveal(menu.lesson_buttons[0])
 	await picture("list")
 	for i in range(8):
 		await h.click(menu.lesson_buttons[i]);await frames(6)
@@ -66,7 +69,6 @@ func run(root,flag:String)->void:
 					if not label.get_selected_text().is_empty():break
 				check("native_mouse_selection",not label.get_selected_text().is_empty())
 				var clipboard:String=DisplayServer.clipboard_get();await h.key(KEY_C,true);check("native_copy",DisplayServer.clipboard_get()==label.get_selected_text());DisplayServer.clipboard_set(clipboard);label.deselect()
-				await h.click(d.question.button);await frames();check("question_statement",d.question.label.text==d.task.statement and d.question.panel.visible);d.question.reset()
 			if d.beats[j].action.type=="project_points":
 				d.apply_state(d.before_states[j]+.45);await frames();check("guides_%d_%d"%[i,j],not d.sheet.canvas.transfer_segments.is_empty());d.apply_state(d.after_states[j]);await frames();check("guides_removed_%d_%d"%[i,j],d.sheet.canvas.transfer_segments.values().all(func(x):return x.is_empty()))
 			if j<d.beats.size()-1:await h.click(d.next)
@@ -76,7 +78,7 @@ func run(root,flag:String)->void:
 		d.exit();await frames();check("exit_list_"+str(i),menu.visible and not d.active)
 		await h.click(menu.lesson_buttons[i]);await frames();check("restart_"+str(i),d.current_beat==0);d.exit()
 	await h.click(nav.get_node("Nav_concept"));await frames(8)
-	var d=r.plane_demo;check("lecture_columns",d.active and d.space.visible and d.groups.size()==4)
+	var d=r.plane_demo;check("lecture_columns",d.active and d.space.visible and d.groups.size()==5)
 	d.current_beat=0;d.prepare();await frames(6)
 	# Natural typing and action use the actual timer; no fabricated elapsed time.
 	await r.get_tree().create_timer(d.beats[0].text.length()/16.0+1.0).timeout;check("natural_typing",d.phase=="settled")
@@ -89,10 +91,29 @@ func run(root,flag:String)->void:
 	d.current_beat=0;d.prepare();await frames()
 	for j in range(d.beats.size()):
 		check("concept_order_"+str(j),d.current_beat==j)
+		var bid:String=d.beats[j].id
+		if bid in ["point-transfer:problem","point-transfer:carrier","point-transfer:E-top","point-transfer:carrier-top","point-transfer:P-align","point-transfer:P-top"]:
+			check("point_hidden_before_"+bid,not d.sheet.canvas.visible_refs.has("P_top"))
+		if bid in ["point-transfer:E-top","point-transfer:P-align","in-line:other-points"]:
+			# Let the actual animation run and capture its intermediate frame.
+			if d.phase=="typing":await h.key(KEY_D)
+			await h.key(KEY_D)
+			await r.get_tree().create_timer(float(d.beats[j].action.get("duration",1.1))*.4).timeout
+			check("natural_middle_"+bid,d.phase=="playing" and d.sheet.canvas.progress>d.before_states[j] and d.sheet.canvas.progress<d.after_states[j])
+			await picture(bid.replace(":","-")+"-middle")
+			while d.phase=="playing":await frames(1)
 		if d.beats[j].action.type=="prepare":
 			for t in [.1,.3,.5,.7,.9]:d.apply_state(t);check("coplanar_%d_%s"%[j,t],coplanar(d.task.points,d.task.vertices))
 			d.apply_state(d.before_states[j])
 		await settle(d);check("concept_stable_"+str(j),d.phase in ["settled","complete"])
+		if bid=="point-transfer:P-top":check("point_now_constructed",d.sheet.canvas.visible_refs.has("P_top"))
+		if bid=="point-transfer:erase":
+			check("point_result_retained",d.sheet.canvas.visible_refs.has("P_top") and d.sheet.canvas.visible_refs.has("P_front"))
+			check("carrier_points_removed",not d.sheet.canvas.visible_refs.has("E_top") and not d.sheet.canvas.visible_refs.has("E_front"))
+		if bid=="in-line:front-result":
+			check("front_line_before_other_view",d.sheet.canvas.rendered_segments.any(func(s):return s[0]=="M_front" and s[1]=="N_front" and not s[3]) and not d.sheet.canvas.visible_refs.has("M_top"))
+		if bid=="in-line:erase-level":check("both_line_projections_remain",d.sheet.canvas.rendered_segments.any(func(s):return s[0]=="M_front" and s[1]=="N_front") and d.sheet.canvas.rendered_segments.any(func(s):return s[0]=="M_top" and s[1]=="N_top"))
+		if bid.begins_with("point-transfer:") or bid in ["in-line:front-result","in-line:other-goal","in-line:erase-level"]:await picture(bid.replace(":","-"))
 		if d.beats[j].id=="in-point:level":
 			check("known_method_continuous",d.beats[j].action.type=="sequence" and d.beats[j].action.actions.size()==4)
 			check("space_auxiliary_sync",d.spatial.interior_segments.any(func(x):return x[0]=="M" and x[1]=="N"))

@@ -14,6 +14,7 @@ var progress := 0.0
 var focused_step := 0
 var pointer := Vector2(INF,INF)
 var concept_focus := false
+var show_preset_diagonal := true
 var last_measure_geometry: Dictionary = {}
 var eraser_position := Vector2(INF,INF)
 
@@ -31,7 +32,7 @@ func text_at(text: String, p: Vector2, color := INK, offset := Vector2(8,-9), fs
 	var font: Font = get_theme_default_font()
 	# Text is laid out in screen-sized space, retaining a clean native font at every zoom.
 	draw_set_transform(p,0,Vector2.ONE/z)
-	draw_string(font,offset,text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,color)
+	preload("res://axis_notation.gd").draw(self,font,offset,text,fs,color)
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 
 func segment(a: Vector2,b: Vector2,color: Color,width := 1.3) -> void:
@@ -68,8 +69,9 @@ func draw_axes(lo: Vector2,hi: Vector2,maxmm: Vector2) -> void:
 	var z := scale_factor()
 	segment(Vector2(lo.x,ORIGIN.y),Vector2(hi.x,ORIGIN.y),INK)
 	segment(Vector2(ORIGIN.x,lo.y),Vector2(ORIGIN.x,hi.y),INK)
-	var reach: float = maxf(maxmm.x,-mm(Vector2(lo.x,hi.y)).y)
-	segment(ORIGIN,at([reach,-reach]),Color("7c8e9c"),1.0)
+	if show_preset_diagonal:
+		var reach: float = maxf(maxmm.x,-mm(Vector2(lo.x,hi.y)).y)
+		segment(ORIGIN,at([reach,-reach]),Color("7c8e9c"),1.0)
 	text_at("O",ORIGIN,INK,Vector2(-20,22))
 	text_at("X",Vector2(lo.x+28/z,ORIGIN.y),INK,Vector2(0,-12))
 	text_at("Y_W",Vector2(hi.x-58/z,ORIGIN.y),INK,Vector2(0,-12))
@@ -180,14 +182,16 @@ func draw_teaching() -> void:
 		if amount <= 0 or item.kind == "erase": continue
 		var focus: bool = int(item.step) == focused_step or focused_step == 8
 		var color := INK
-		if concept_focus: color = ACTIVE
+		var measurement: bool = item.get("measurement",false)
+		if concept_focus or measurement: color = ACTIVE
 		if item.kind == "line":
 			var a := at(item.a)
 			var b := at(item.b)
 			var erased := erased_fraction(item)
 			if erased >= 1: continue
-			if item.get("dashed",false): dashed(a,b,color,1.1,erased,amount)
+			if item.get("dashed",false): dashed(a,b,color,2.2 if measurement else 1.1,erased,amount)
 			else: segment(a.lerp(b,erased),a.lerp(b,amount),color,1.4)
+			if item.get("end_dot",false) and amount>=1: draw_circle(b,3.5/scale_factor(),color,true,-1,true)
 			if erased > 0 and erased < 1: eraser_position = a.lerp(b,erased)
 			if amount < 1: cursor = a.lerp(b,amount)
 			if item.get("label","") != "" and amount >= 1 and (focus or concept_focus):

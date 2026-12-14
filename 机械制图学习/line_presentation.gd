@@ -32,17 +32,14 @@ var held_keys: Dictionary = {}
 var typing_clock := 0.0
 var typing_schedule: Array[float] = []
 var hint_progress := 0.0
-var window_state: Dictionary = {}
 var locked: Array = []
 var stage: HBoxContainer
 var space
 var paper
 var overlay
 var copy: RichTextLabel
-var heading: Label
 var previous: Button
 var next: Button
-var leave: Button
 var progress
 var scene: Node3D
 var point_nodes: Dictionary = {}
@@ -59,6 +56,7 @@ func _ready() -> void:
 	for side in ["left","right","top","bottom"]: add_theme_constant_override("margin_"+side,22)
 	var column := VBoxContainer.new()
 	add_child(column)
+	column.add_child(r.presentation_navigation("concept"))
 	stage = HBoxContainer.new()
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.add_theme_constant_override("separation",12)
@@ -77,15 +75,8 @@ func _ready() -> void:
 	paper.demo = self
 	paper.custom_minimum_size = Vector2(400,300)
 	stage.add_child(paper)
-	heading = Label.new()
-	heading.add_theme_font_size_override("font_size",UI.CAPTION)
-	heading.add_theme_color_override("font_color",UI.MUTED)
-	column.add_child(heading)
 	var row := HBoxContainer.new()
 	column.add_child(row)
-	leave = r.btn("退出",exit)
-	leave.name = "LineExit"
-	row.add_child(leave)
 	progress = preload("res://points_progress.gd").new()
 	progress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	progress.chapter_chosen.connect(jump_chapter)
@@ -105,13 +96,13 @@ func _ready() -> void:
 		key.add_theme_font_size_override("font_size",UI.CAPTION)
 		key.add_theme_color_override("font_color",UI.MUTED)
 		unit.add_child(key)
-	for b in [leave,previous,next]: b.focus_mode = Control.FOCUS_NONE
+	for b in [previous,next]: b.focus_mode = Control.FOCUS_NONE
 	overlay = preload("res://line_callout.gd").new()
 	overlay.demo = self
 	add_child(overlay)
 	copy = overlay.label
 	geometry.load_config(config)
-	resized.connect(func(): if active: call_deferred("fit_stage"))
+	paper.resized.connect(func(): if active: call_deferred("fit_stage"))
 	hide()
 
 func lock(node: Node) -> void:
@@ -140,8 +131,6 @@ func enter() -> void:
 	r.paper.picking_enabled = false
 	var focus: Control = get_viewport().gui_get_focus_owner()
 	if focus: focus.release_focus()
-	window_state={"mode":DisplayServer.window_get_mode(),"size":DisplayServer.window_get_size(),"position":DisplayServer.window_get_position()}
-	if not "--qa" in OS.get_cmdline_user_args(): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	show()
 	steps=config.concept
 	progress.configure(steps)
@@ -174,7 +163,6 @@ func prepare_beat() -> void:
 	current_step=int(beats[current_beat].group)
 	hint_progress=0
 	apply_state(before_states[current_beat])
-	heading.text="%d / %d · %s" % [current_step+1,steps.size(),steps[current_step].title]
 	progress.set_current(current_step)
 	r.line_step_id=beats[current_beat].id
 	r.schedule_save()
@@ -192,9 +180,7 @@ func prepare_beat() -> void:
 	if prepares_with_question(): play_action(true)
 
 func fit_stage() -> void:
-	var captured := epoch
-	await get_tree().process_frame
-	if not active or captured!=epoch: return
+	if not active: return
 	paper.fit()
 	if manual_camera: return
 	space.target=Geometry.world(Vector3(-25,-20,23))
@@ -589,12 +575,8 @@ func exit() -> void:
 	for note in labels: note.font_size=36; note.modulate=Color("d9e1e7")
 	overlay.geometry_key.clear()
 	overlay.clear_problem()
-	if not "--qa" in OS.get_cmdline_user_args():
-		DisplayServer.window_set_mode(window_state.mode)
-		if window_state.mode==DisplayServer.WINDOW_MODE_WINDOWED:
-			DisplayServer.window_set_size(window_state.size); DisplayServer.window_set_position(window_state.position)
-	r.free_shell.show()
-	if return_to_practice:r.free_shell.hide();r.line_workspace.show()
+	if return_to_practice:r.line_workspace.show()
+	else:r.free_shell.show()
 	r.observer.interaction_enabled=true
 	r.paper.picking_enabled=true
 	r.observer.request_render()

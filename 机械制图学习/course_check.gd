@@ -59,7 +59,7 @@ func run(root)->void:
 	var c=r.course_workspace
 	check("isolated",r.save_path=="user://qa-course-observation.json")
 	check("offscreen",DisplayServer.window_get_position().x<0 and DisplayServer.window_get_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS))
-	check("sixteen_chapters",r.knowledge_map.buttons.size()==16)
+	check("thirteen_chapters",r.knowledge_map.buttons.size()==13)
 	await picture("map")
 	for id in c.registry.chapters:
 		if c.registry.chapters[id].legacy:continue
@@ -84,7 +84,7 @@ func run(root)->void:
 			if i<c.player.beats.size()-1:await h.key(KEY_D)
 		check(id+"_last_disabled",c.next.disabled)
 		await h.click(c.progress.nodes[0]);await frames();check(id+"_jump",c.player.current==0)
-		await h.click(c.footer.get_node("CourseExit"));await frames();check(id+"_exit",not c.active)
+		await h.click(c.nav.get_node("CourseNav_observe"));await frames();check(id+"_exit",not c.active)
 		if not "--smoke" in OS.get_cmdline_user_args():
 			await h.click(c.nav.get_node("CourseNav_lessons"));await frames()
 			for task in c.course.tasks:
@@ -94,7 +94,7 @@ func run(root)->void:
 					await settle(c);check(task.id+"_step_"+str(i),c.player.phase in ["settled","complete"])
 					check(task.id+"_state_"+str(i),c.player.state==c.player.after[i])
 					if i<c.player.beats.size()-1:await h.key(KEY_D)
-				await picture(task.id+"-result");await h.click(c.footer.get_node("CourseExit"));await frames()
+				await picture(task.id+"-result");await h.click(c.nav.get_node("CourseNav_lessons"));await frames()
 				check(task.id+"_return",c.tasks.visible and not c.active)
 		c.leave_to_map();await frames()
 	r.save_states();await frames()

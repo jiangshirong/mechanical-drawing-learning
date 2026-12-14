@@ -4,9 +4,14 @@ var r
 func _init(root):r=root
 func enter(id:String,kind:="concept",task_id:="")->void:
 	if r.presentation_active():leave()
+	if kind=="question":
+		id=r.course_workspace.registry.task_redirects.get(id,{}).get(task_id,id)
 	if id in ["points","line","plane"] and (r.map_active or r.data.get("id","")!=id or r.course_workspace.visible):r.open_map_example(id)
 	match id:
-		"points":r.points_demo.enter("solution" if kind=="question" else "concept")
+		"points":
+			if kind=="question" and not task_id.is_empty():
+				r.chapter_lessons.enter();r.chapter_lessons.start_extra(task_id)
+			else:r.points_demo.enter("solution" if kind=="question" else "concept")
 		"line":
 			if kind=="concept":r.line_demo.enter()
 			else:

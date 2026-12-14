@@ -162,7 +162,7 @@ func run(root,flag: String) -> void:
 	await button(r.practice_shell.find_child("Teaching",true,false))
 	await wait_demo()
 	check("teaching_no_naming_popup",r.points_demo.active and not b.naming_dialog.visible and not b.name_field.editable)
-	await button(r.points_demo.leave)
+	r.points_demo.exit()
 	check("teaching_returns_unchanged",not r.points_demo.active and b.document==before and b.name_field.editable)
 	# Old version-1 documents still have valid, visible names without migration.
 	var legacy = {"schema_version":1,"question_id":b.question_id,"lines":[],"points":{"a'":[-10,12]},"view":{"zoom":1,"center_mm":[0,0]}}
@@ -243,7 +243,7 @@ func run(root,flag: String) -> void:
 	await hold_key(KEY_L,true)
 	await hold_key(KEY_L,false)
 	check("teaching_blocks_shortcuts_and_measure",r.points_demo.active and b.tool=="point" and not b.measuring)
-	await button(r.points_demo.leave)
+	r.points_demo.exit()
 	await hold_key(KEY_M,false)
 	check("guide_exit_moes_not_restore_hold",not b.measuring)
 	check("redo_button_removed",not b.tools.has("redo") and b.toolbar.find_child("Tool_redo",true,false)==null)

@@ -132,7 +132,7 @@ func run(root) -> void:
 	check("guide_from_map_entry", r.guide.active and not r.knowledge_map.visible and not r.free_shell.visible)
 	r.show_knowledge_map()
 	check("guide_cannot_open_map", r.guide.active and not r.map_active and not r.knowledge_map.visible)
-	await h.click(r.find_child("GuideExit", true, false).get_global_rect().get_center())
+	await h.click(r.guide_shell.find_child("Nav_observe", true, false).get_global_rect().get_center())
 	await h.wait_frames(8)
 	check("guide_exits_to_observation", not r.guide.active and not r.map_active and r.free_shell.visible)
 	r.observer.standard_view("left")

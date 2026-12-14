@@ -1,4 +1,5 @@
 extends Control
+signal view_transformed(zoom_ratio: float)
 signal content_clicked(point: Vector2)
 signal pointer_updated(point: Vector2, pressed: bool, dragging: bool)
 
@@ -93,6 +94,7 @@ func apply_transform() -> void:
 	constrain_pan()
 	content.position = pan
 	content.scale = Vector2.ONE * zoom
+	view_transformed.emit(zoom)
 	update_pointer()
 
 func zoom_at(value: float, point: Vector2) -> void:
